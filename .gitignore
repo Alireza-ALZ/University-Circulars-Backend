@@ -1,0 +1,8 @@
+/CONTEXT.txt
+/Proposal.md
+
+*.pdf
+.env
+
+.vscode
+.claude
