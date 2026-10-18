@@ -15,7 +15,7 @@ Monolithic Node.js REST API with Express, modern JavaScript (ES Modules), and Sw
 | JSON Web Tokens (`jsonwebtoken`) | Authentication | Stateless authentication for Web and Mobile clients |
 | bcryptjs | Password Hashing | Secure one-way hashing for user and admin passwords |
 | Joi / Zod | Schema Validation | Runtime request body, query, and param validation |
-| Cors & Helmet | Security Middleware | Cross-origin resource sharing configuration and HTTP security headers |
+| Cors | Middleware | Cross-origin resource sharing configuration for web client |
 
 ## Project Structure
 
