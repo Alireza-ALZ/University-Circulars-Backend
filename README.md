@@ -1,0 +1,169 @@
+# University Circular Management & Q&A System — Backend API
+
+Backend REST API for university circulars management, document attachments, role-based administration, and user Q&A/ticketing.
+
+This guide provides everything needed to run, test, and integrate with the backend API from the frontend (Web / Mobile).
+
+---
+
+## Quick Start for Frontend Developers
+
+### 1. Prerequisites
+- **Node.js**: v20 or higher (`node -v`)
+- **npm**: v10 or higher (`npm -v`)
+- **MySQL Server**: running locally or via Docker on port `3306`
+
+### 2. Clone & Install Dependencies
+```bash
+git clone <repository-url>
+cd "University-Circulars-Backend"
+npm install
+```
+
+### 3. Environment Configuration
+Copy `.env.example` to create your local `.env`:
+```bash
+cp .env.example .env
+```
+
+Review/update your `.env` settings if needed (defaults work out of the box):
+```env
+PORT=5000
+NODE_ENV=development
+
+# MySQL Database credentials
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your_mysql_password
+DB_NAME=university_circular_db
+
+# Security & CORS
+JWT_SECRET=super-secret-jwt-key-min-32-chars-long
+JWT_EXPIRES_IN=7d
+CORS_ORIGIN=*
+```
+
+> **Note on CORS:** `CORS_ORIGIN=*` is enabled by default in development, meaning your frontend (Next.js on `localhost:3000` or React Native dev server) can make requests without cross-origin blocks.
+
+### 4. Create the MySQL Database
+Ensure a database named `university_circular_db` exists in MySQL:
+```sql
+CREATE DATABASE IF NOT EXISTS university_circular_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+### 5. Start the Server
+```bash
+# Start with auto-reload (nodemon):
+npm run dev
+
+# Or start in standard mode:
+npm start
+```
+
+When running, you should see:
+```
+Successfully connected to MySQL database.
+Server running in development mode on http://localhost:5000
+Swagger documentation available at http://localhost:5000/api/docs
+Health check endpoint at http://localhost:5000/api/v1/health
+```
+
+---
+
+## Interactive API Documentation (Swagger)
+
+All available endpoints, request bodies, query parameters, and example responses are documented interactively in Swagger UI:
+
+- **Swagger UI:** [http://localhost:5000/api/docs](http://localhost:5000/api/docs)
+- **OpenAPI 3.0 JSON:** [http://localhost:5000/api/docs.json](http://localhost:5000/api/docs.json)
+
+You can test requests, inspect schemas, and view auth requirements directly inside the Swagger interface.
+
+---
+
+## API Contract & Standards
+
+### Base URL
+All API v1 routes are mounted under:
+```
+http://localhost:5000/api/v1
+```
+
+### Unified Response Envelope
+**Every response from this backend (success or error, all status codes) adheres strictly to the exact same JSON wrapper:**
+
+#### 1. Success Format (2xx)
+```json
+{
+  "success": true,
+  "statusCode": 200,
+  "message": "Operation completed successfully",
+  "data": { ... },
+  "error": null
+}
+```
+
+#### 2. Error Format (4xx / 5xx)
+```json
+{
+  "success": false,
+  "statusCode": 400,
+  "message": "Validation error or error description",
+  "data": null,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "details": [
+      { "field": "email", "message": "Invalid email address" }
+    ]
+  }
+}
+```
+
+---
+
+## Project Structure Overview
+```
+├── src/
+│   ├── config/         # Environment, MySQL database pool, Swagger settings
+│   ├── controllers/    # Request handlers & response formatting
+│   ├── middlewares/    # Auth, RBAC, error handling, upload handling
+│   ├── models/         # Database models & queries
+│   ├── routes/         # Express routes with Swagger JSDoc annotations
+│   ├── services/       # Business logic
+│   ├── utils/          # Standard response helper (successResponse, errorResponse)
+│   ├── app.js          # Express app configuration & middleware
+│   └── server.js       # App entry point & database connection check
+├── uploads/            # Circular file attachment storage
+├── docs/               # System architecture & feature specifications
+├── .env.example        # Environment variable template
+├── package.json
+└── README.md
+```
+
+---
+
+## Health Check
+Verify your backend setup anytime by sending a GET request:
+```bash
+curl http://localhost:5000/api/v1/health
+```
+Response:
+```json
+{
+  "success": true,
+  "statusCode": 200,
+  "message": "System is healthy",
+  "data": {
+    "status": "UP",
+    "uptimeSeconds": 15,
+    "timestamp": "2026-10-18T10:00:00.000Z",
+    "environment": "development",
+    "database": {
+      "type": "MySQL",
+      "connected": true
+    }
+  },
+  "error": null
+}
+```
