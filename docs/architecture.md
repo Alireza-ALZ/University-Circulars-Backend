@@ -95,38 +95,24 @@ The system is a unified monolithic REST API designed to serve both the Next.js w
 
 ---
 
-## Data Model
+## Data Model (MySQL)
 
-```prisma
-// Example Schema Representation
-
-enum Role {
-  USER          // Students, Professors, Staff, Visitors with accounts
-  ADMIN         // Department managers, circular administrators
-  SUPER_ADMIN   // Central site administrator
-}
-
-enum TicketStatus {
-  PENDING       // Submitted, awaiting admin response
-  ANSWERED      // Answered by admin
-  CLOSED        // Resolved and archived
-}
-
-model User {
-  id            Int          @id @default(autoincrement())
-  email         String       @unique
-  passwordHash  String
-  fullName      String
-  role          Role         @default(USER)
-  permissions   String?      // JSON or comma-separated permissions for fine-grained ADMIN controls
-  isActive      Boolean      @default(true)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-
-  createdCirculars Circular[] @relation("CircularCreator")
-  tickets          Ticket[]   @relation("UserTickets")
-  ticketReplies    TicketReply[]
-}
+```sql
+-- Users Table
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(50) NOT NULL UNIQUE,
+  mobile VARCHAR(20) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('USER', 'ADMIN', 'SUPER_ADMIN') NOT NULL DEFAULT 'USER',
+  permissions JSON NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_users_username (username),
+  INDEX idx_users_mobile (mobile)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
 
 model Category {
   id          Int        @id @default(autoincrement())
@@ -282,7 +268,33 @@ Every response sent by the API must use the same JSON wrapper.
 
 ## API Endpoints & Access Control
 
-Base URL: `/api/v1` --> Determines later
+Base URL: `/api/v1`
+
+### Authentication (`/api/v1/auth`)
+
+| Method | Endpoint | Access | Body Payload | Description |
+|---|---|---|---|---|
+| `POST` | `/auth/register` | Public | `{ username, mobile, password }` | Register new user account (`USER` role) |
+| `POST` | `/auth/login` | Public | `{ identifier, password }` | Authenticate with username OR mobile + password; returns JWT & user profile |
+| `POST` | `/auth/reset-password` | Authenticated | `{ currentPassword, newPassword }` | Change password for current logged-in user |
+| `POST` | `/auth/forgot-password` | Public | `{ identifier, newPassword }` | Reset forgotten password via username OR mobile |
+| `GET` | `/auth/me` | Authenticated | — | Get profile of currently authenticated user |
+
+---
+
+### Session & Authorization Strategy
+
+1. **State Management: JWT via `Authorization: Bearer <token>`**
+   - The API is stateless; no server session storage is required.
+   - Designed to seamlessly support both **Next.js Web** and **React Native Mobile**.
+   - JWT tokens are signed using `JWT_SECRET` and expire per `JWT_EXPIRES_IN` (e.g. 7 days).
+   - Payload contains: `{ id, username, mobile, role }`.
+
+2. **Authorization Enforcement (Backend vs Frontend):**
+   - **Backend:** The single and absolute authority. All private endpoints and role restrictions (`requireRole(['ADMIN', 'SUPER_ADMIN'])`) are enforced by Express middleware. Requests with missing, invalid, or unauthorized tokens receive standardized `401 Unauthorized` or `403 Forbidden` JSON envelopes.
+   - **Frontend:** Reflects authorization purely for User Experience (conditional rendering, hiding buttons, navigation guards, redirecting to `/login`).
+
+---
 
 ## Future AI & RAG / MCP Architecture
 

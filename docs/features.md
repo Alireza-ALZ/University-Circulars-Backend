@@ -31,16 +31,34 @@ Project skeleton, tooling, database connection, unified error handling, and Swag
 
 Stateless authentication, password hashing, and user profile management.
 
-- `User` database model with roles (`USER`, `ADMIN`, `SUPER_ADMIN`).
-- Seed script to bootstrap an initial `SUPER_ADMIN` account from environment variables.
-- `POST /api/v1/auth/register` (Validation: valid email, strong password, full name).
-- `POST /api/v1/auth/login` (Returns JWT token and sanitized user profile).
-- `GET /api/v1/auth/me` (Protected: extracts user identity from Bearer token).
+- `users` MySQL table with roles (`USER`, `ADMIN`, `SUPER_ADMIN`), unique `username`, unique `mobile`, and `password_hash`.
+- Seed routine to bootstrap an initial `SUPER_ADMIN` account from environment variables if not present.
+- `POST /api/v1/auth/register`:
+  - Request body: `{ username, password, mobile }`.
+  - Validates username format, mobile number format, and password minimum length.
+  - Returns 201 Created with JWT and user profile.
+- `POST /api/v1/auth/login`:
+  - Request body: `{ identifier, password }` (where identifier is `username` OR `mobile`).
+  - Returns 200 OK with JWT and user profile.
+- `POST /api/v1/auth/reset-password`:
+  - Protected endpoint requiring Bearer JWT.
+  - Request body: `{ currentPassword, newPassword }`.
+  - Verifies current password and updates password hash.
+- `POST /api/v1/auth/forgot-password`:
+  - Public recovery endpoint.
+  - Request body: `{ identifier, newPassword }` (identifier = `username` OR `mobile`).
+  - Updates password hash for the matched account.
+- `GET /api/v1/auth/me`:
+  - Protected endpoint requiring Bearer JWT.
+  - Returns sanitized profile of the current authenticated user.
 - `authMiddleware` to verify JWT and attach user payload to `req.user`.
 - `requireRole(...)` middleware to restrict routes by role.
 
 **Acceptance:**
-- A user can register and log in; bad passwords receive a standardized 401 response.
+- A user can register with username, mobile, and password. Duplicate username or mobile receives a standardized 409 Conflict response.
+- Users can log in using either their username or their mobile number; bad credentials receive a standardized 401 response with a generic error message.
+- Authenticated user can reset their password by providing current and new password.
+- User can recover/change forgotten password via username or mobile.
 - Passwords are encrypted with bcrypt; plaintext is never stored or returned.
 - `GET /api/v1/auth/me` returns 401 when no token is provided, and 200 with user data when authenticated.
 - All auth endpoints are fully documented in Swagger.

@@ -59,7 +59,8 @@ Monolithic Node.js REST API with Express, modern JavaScript (ES Modules), and Sw
 | `UPLOAD_DIR` | Optional | Path to circular storage folder | `./uploads/circulars` |
 | `MAX_FILE_SIZE_MB` | Optional | Maximum allowed circular file size | `25` |
 | `CORS_ORIGIN` | Optional | Allowed frontend origins (comma-separated) | `http://localhost:3000,http://localhost:8081` |
-| `SUPER_ADMIN_INITIAL_EMAIL` | Optional | Seed email for first-time super admin | `superadmin@university.ac.ir` |
-| `SUPER_ADMIN_INITIAL_PASSWORD`| Optional | Seed password for first-time super admin | `Admin@123456` |
+| `SUPER_ADMIN_INITIAL_USERNAME` | Optional | Seed username for first-time super admin | `superadmin` |
+| `SUPER_ADMIN_INITIAL_MOBILE`   | Optional | Seed mobile for first-time super admin | `09120000000` |
+| `SUPER_ADMIN_INITIAL_PASSWORD` | Optional | Seed password for first-time super admin | `Admin@123456` |
 
 > `.env` is strictly gitignored. All developers must maintain `.env.example` with current configuration variables.
