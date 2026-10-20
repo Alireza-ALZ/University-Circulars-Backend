@@ -120,6 +120,17 @@ http://localhost:5000/api/v1
 }
 ```
 
+### Available Endpoints (Authentication & System)
+
+| Method | Endpoint | Access | Body Payload | Description |
+|---|---|---|---|---|
+| `GET` | `/api/v1/health` | Public | — | Check system uptime and MySQL connection |
+| `POST` | `/api/v1/auth/register` | Public | `{ username, mobile, password }` | Register new user account (`USER` role) |
+| `POST` | `/api/v1/auth/login` | Public | `{ identifier, password }` | Authenticate using username OR mobile + password |
+| `POST` | `/api/v1/auth/reset-password` | Authenticated | `{ currentPassword, newPassword }` | Change password for currently logged-in user |
+| `POST` | `/api/v1/auth/forgot-password` | Public | `{ identifier, newPassword }` | Reset password using username OR mobile |
+| `GET` | `/api/v1/auth/me` | Authenticated | — | Retrieve current authenticated user profile |
+
 ---
 
 ## Project Structure Overview
