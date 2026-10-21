@@ -1,6 +1,6 @@
 # stack — Technologies and Tooling
 
-Monolithic Node.js REST API with Express, modern JavaScript (ES Modules), and Swagger. No TypeScript.
+Monolithic Node.js REST API with Express, modern JavaScript (ES Modules), Prisma ORM (MySQL), and Swagger.
 
 ## Core Technologies
 
@@ -9,28 +9,44 @@ Monolithic Node.js REST API with Express, modern JavaScript (ES Modules), and Sw
 | Node.js (v20+ LTS) | Runtime | Robust, fast, cross-platform JavaScript runtime with native watch mode and ES module support |
 | JavaScript (ESM) | Programming Language | Modern JavaScript (`"type": "module"` in `package.json`), straightforward execution without compilation overhead |
 | Express.js | Web Framework | Lightweight, mature, standard REST routing engine |
-| Database & ORM | Database Layer | MySQL or MongoDB (relational or document storage for circulars, categories, tickets, and accounts) |
+| Prisma ORM | Database ORM | Schema management, migrations, relations, and type-safe query generation for MySQL |
+| MySQL | Relational Database | ACID transactions and relational integrity for circulars, categories, tickets, and accounts |
 | Swagger (`swagger-ui-express`, `swagger-jsdoc` / OpenAPI 3.0) | API Documentation | Interactive documentation required for web & mobile frontend coordination |
 | Multer | File Upload | Handling multipart/form-data for circular attachments (PDFs, docs) |
 | JSON Web Tokens (`jsonwebtoken`) | Authentication | Stateless authentication for Web and Mobile clients |
 | bcryptjs | Password Hashing | Secure one-way hashing for user and admin passwords |
-| Joi / Zod | Schema Validation | Runtime request body, query, and param validation |
+| Zod | Schema Validation | Declarative runtime request body, query, and param validation |
 | Cors | Middleware | Cross-origin resource sharing configuration for web client |
+
+## Layered Architecture Pattern
+
+The codebase strictly follows the **Route → Controller → Service → Repository** pattern:
+- **Routes (`src/routes/`)**: Map HTTP routes, attach middleware (`validateBody`, `authenticateToken`, `requireRole`), and dispatch to controllers.
+- **Controllers (`src/controllers/`)**: Parse HTTP requests (`req.body`, `req.user`, `req.params`), invoke services, and return standardized response envelopes.
+- **Services (`src/services/`)**: Implement business logic, orchestration, validation rules, token generation, and error handling.
+- **Repositories (`src/repositories/`)**: Abstract database persistence using Prisma Client (`prisma.*`).
+- **Validations (`src/validations/`)**: Dedicated Zod schemas for request validation.
 
 ## Project Structure
 
 ```
 ├── docs/                     # Documentation & specification contracts
+├── prisma/
+│   └── schema.prisma         # Prisma schema definition for MySQL
 ├── src/
-│   ├── config/               # Environment variables, Swagger config, constants
-│   ├── controllers/          # Request handling and HTTP response mapping
-│   ├── middlewares/          # Auth, RBAC, error handler, validation, multer
-│   ├── models/               # Database models / schemas
+│   ├── config/               # Environment variables, Swagger config, Prisma client
+│   │   ├── env.js
+│   │   ├── prisma.js
+│   │   └── swagger.js
+│   ├── controllers/          # HTTP request handlers
+│   ├── services/             # Core business logic
+│   ├── repositories/         # Database persistence layer (Prisma queries)
+│   ├── validations/          # Zod validation schemas
+│   ├── middlewares/          # Auth, RBAC, error handling, validation, multer
 │   ├── routes/               # Express route definitions with Swagger annotations
-│   ├── services/             # Core business logic and database queries
-│   ├── utils/                # Response helpers, logger, file storage utilities
+│   ├── utils/                # Response helpers, hash and token utilities
 │   ├── app.js                # Express app setup and middleware registration
-│   └── server.js             # Server entry point and port listener
+│   └── server.js             # Server entry point and database bootstrap
 ├── uploads/                  # Local storage directory for uploaded circular files
 ├── package.json
 ├── .env.example
@@ -42,9 +58,11 @@ Monolithic Node.js REST API with Express, modern JavaScript (ES Modules), and Sw
 | Task | Command | Description |
 |---|---|---|
 | Install dependencies | `npm install` | Installs all required packages |
-| Run dev server | `npm run dev` | Starts server with hot-reload (`node --watch src/server.js` or `nodemon`) |
+| Run dev server | `npm run dev` | Starts server with hot-reload via `nodemon` |
 | Start production | `npm start` | Runs server directly via `node src/server.js` |
-| Lint / Syntax check | `npm run lint` | Checks code formatting and syntax |
+| Sync DB schema | `npx prisma db push` | Pushes Prisma schema changes to MySQL and generates client |
+| Prisma Studio | `npx prisma studio` | Interactive web GUI to browse and edit database tables |
+| Generate Prisma | `npx prisma generate` | Regenerates Prisma Client |
 | Swagger documentation | Open `http://localhost:5000/api/docs` | Access live Swagger UI |
 
 ## Environment Variables
@@ -53,13 +71,14 @@ Monolithic Node.js REST API with Express, modern JavaScript (ES Modules), and Sw
 |---|---|---|---|
 | `PORT` | Optional | Port for the backend server | `5000` |
 | `NODE_ENV` | Optional | Runtime environment | `development` |
-| `DATABASE_URL` | **Yes** | Connection string for database | `mysql://user:pass@localhost:3306/circular_db` or `mongodb://localhost:27017/circular_db` |
+| `DATABASE_URL` | **Yes** | MySQL connection URL for Prisma | `mysql://root:root@localhost:3306/university_circular_db` |
 | `JWT_SECRET` | **Yes** | Secret key for signing JWT tokens | `super-secret-jwt-key-min-32-chars` |
 | `JWT_EXPIRES_IN` | Optional | JWT expiration duration | `7d` |
 | `UPLOAD_DIR` | Optional | Path to circular storage folder | `./uploads/circulars` |
 | `MAX_FILE_SIZE_MB` | Optional | Maximum allowed circular file size | `25` |
 | `CORS_ORIGIN` | Optional | Allowed frontend origins (comma-separated) | `http://localhost:3000,http://localhost:8081` |
-| `SUPER_ADMIN_INITIAL_EMAIL` | Optional | Seed email for first-time super admin | `superadmin@university.ac.ir` |
-| `SUPER_ADMIN_INITIAL_PASSWORD`| Optional | Seed password for first-time super admin | `Admin@123456` |
+| `SUPER_ADMIN_INITIAL_USERNAME` | Optional | Seed username for first-time super admin | `superadmin` |
+| `SUPER_ADMIN_INITIAL_MOBILE`   | Optional | Seed mobile for first-time super admin | `09120000000` |
+| `SUPER_ADMIN_INITIAL_PASSWORD` | Optional | Seed password for first-time super admin | `Admin@123456` |
 
 > `.env` is strictly gitignored. All developers must maintain `.env.example` with current configuration variables.

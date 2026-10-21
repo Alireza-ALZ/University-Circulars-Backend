@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getHealth } from "../controllers/health.controller.js";
+import { healthController } from "../controllers/health.controller.js";
 
 const router = Router();
 
@@ -59,6 +59,6 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/ApiResponse'
  */
-router.get("/health", getHealth);
+router.get("/health", healthController.getHealth);
 
 export default router;

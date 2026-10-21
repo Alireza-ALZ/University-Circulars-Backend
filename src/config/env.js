@@ -10,6 +10,7 @@ const envSchema = z.object({
     .default("development"),
 
   // MySQL connection parameters
+  DATABASE_URL: z.string().optional(),
   DB_HOST: z.string().default("localhost"),
   DB_PORT: z.coerce.number().default(3306),
   DB_USER: z.string().default("root"),
@@ -24,6 +25,12 @@ const envSchema = z.object({
   // Uploads
   UPLOAD_DIR: z.string().default("./uploads/circulars"),
   MAX_FILE_SIZE_MB: z.coerce.number().default(25),
+
+  // Super Admin initial seeding
+  SUPER_ADMIN_INITIAL_USERNAME: z.string().default("superadmin"),
+  SUPER_ADMIN_INITIAL_MOBILE: z.string().default("09120000000"),
+  SUPER_ADMIN_INITIAL_EMAIL: z.string().default("superadmin@university.ac.ir"),
+  SUPER_ADMIN_INITIAL_PASSWORD: z.string().default("Admin@123456"),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -36,4 +43,11 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+const parsedData = parsed.data;
+
+if (!parsedData.DATABASE_URL) {
+  const auth = parsedData.DB_PASSWORD ? `${parsedData.DB_USER}:${parsedData.DB_PASSWORD}` : parsedData.DB_USER;
+  parsedData.DATABASE_URL = `mysql://${auth}@${parsedData.DB_HOST}:${parsedData.DB_PORT}/${parsedData.DB_NAME}`;
+}
+
+export const env = parsedData;

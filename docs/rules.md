@@ -59,9 +59,12 @@ These rules apply to every backend change, pull request, and development session
     - File names must be generated using unique identifiers (UUIDs / timestamps) to prevent overwrites, special character bugs, and path traversal attacks (`../`).
     - Files must be served via controlled download endpoints or secure static routes.
 
-12. **Clean, Idiomatic JavaScript (ES Modules):**
-    - The backend is written in pure modern JavaScript (ES Modules, `"type": "module"`).
-    - Code must be cleanly structured, modular, and use descriptive variable/function names.
+12. **Clean, Idiomatic JavaScript & Layered Architecture:**
+    - The backend follows a strict **Route → Controller → Service → Repository** pattern:
+      - **Controllers:** parse HTTP requests and return standard response envelopes. No direct DB queries or business logic.
+      - **Services:** business logic, validations, hashing, token signing.
+      - **Repositories:** pure database access using Prisma Client (`prisma.*`).
+      - **Validations:** dedicated Zod schemas in `src/validations/`.
     - Asynchronous operations must use `async`/`await` with proper `try/catch` or express async error wrappers. No unhandled promise rejections.
 
 13. **Environment & Secrets:**
