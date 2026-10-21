@@ -23,7 +23,7 @@ const router = Router();
  * /auth/register:
  *   post:
  *     summary: Register a new user
- *     description: Create a new user account with username, mobile, and password. Returns a JWT token and user profile.
+ *     description: Create a new user account with username, mobile, email, Persian firstName, Persian lastName, and password. Returns a JWT token and user profile.
  *     tags: [Authentication]
  *     requestBody:
  *       required: true
@@ -34,6 +34,9 @@ const router = Router();
  *             required:
  *               - username
  *               - mobile
+ *               - email
+ *               - firstName
+ *               - lastName
  *               - password
  *             properties:
  *               username:
@@ -44,6 +47,19 @@ const router = Router();
  *                 type: string
  *                 example: "09123456789"
  *                 description: 11-digit Iranian mobile number starting with 09
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: "alireza@university.ac.ir"
+ *                 description: Valid unique email address
+ *               firstName:
+ *                 type: string
+ *                 example: "علیرضا"
+ *                 description: First name in Persian characters only
+ *               lastName:
+ *                 type: string
+ *                 example: "علیزاده"
+ *                 description: Last name in Persian characters only
  *               password:
  *                 type: string
  *                 format: password
@@ -77,6 +93,15 @@ const router = Router();
  *                             mobile:
  *                               type: string
  *                               example: "09123456789"
+ *                             email:
+ *                               type: string
+ *                               example: "alireza@university.ac.ir"
+ *                             firstName:
+ *                               type: string
+ *                               example: "علیرضا"
+ *                             lastName:
+ *                               type: string
+ *                               example: "علیزاده"
  *                             role:
  *                               type: string
  *                               example: USER
@@ -90,7 +115,7 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/ApiResponse'
  *       409:
- *         description: Username or mobile already registered
+ *         description: Username, mobile, or email already registered
  *         content:
  *           application/json:
  *             schema:
@@ -211,7 +236,7 @@ router.post(
   "/reset-password",
   authenticateToken,
   validateBody(resetPasswordSchema),
-  authController.resetPassword
+  authController.resetPassword,
 );
 
 /**
@@ -256,7 +281,7 @@ router.post(
 router.post(
   "/forgot-password",
   validateBody(forgotPasswordSchema),
-  authController.forgotPassword
+  authController.forgotPassword,
 );
 
 /**
@@ -286,6 +311,12 @@ router.post(
  *                         username:
  *                           type: string
  *                         mobile:
+ *                           type: string
+ *                         email:
+ *                           type: string
+ *                         firstName:
+ *                           type: string
+ *                         lastName:
  *                           type: string
  *                         role:
  *                           type: string

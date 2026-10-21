@@ -15,7 +15,7 @@ export class AuthError extends Error {
 }
 
 class AuthService {
-  async register({ username, mobile, password }) {
+  async register({ username, mobile, email, firstName, lastName, password }) {
     const existingUsername = await userRepository.findByUsername(username);
     if (existingUsername) {
       throw new AuthError("Username is already taken", 409, "USERNAME_TAKEN");
@@ -26,10 +26,18 @@ class AuthService {
       throw new AuthError("Mobile number is already registered", 409, "MOBILE_TAKEN");
     }
 
+    const existingEmail = await userRepository.findByEmail(email);
+    if (existingEmail) {
+      throw new AuthError("Email address is already registered", 409, "EMAIL_TAKEN");
+    }
+
     const passwordHash = await hashPassword(password);
     const user = await userRepository.create({
       username,
       mobile,
+      email,
+      firstName,
+      lastName,
       passwordHash,
       role: "USER",
     });
@@ -38,6 +46,7 @@ class AuthService {
       id: user.id,
       username: user.username,
       mobile: user.mobile,
+      email: user.email,
       role: user.role,
     });
 
@@ -63,6 +72,7 @@ class AuthService {
       id: user.id,
       username: user.username,
       mobile: user.mobile,
+      email: user.email,
       role: user.role,
     });
 
@@ -72,6 +82,9 @@ class AuthService {
         id: user.id,
         username: user.username,
         mobile: user.mobile,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
         role: user.role,
         isActive: user.isActive,
       },
@@ -120,6 +133,7 @@ class AuthService {
     if (!superAdmin) {
       const username = env.SUPER_ADMIN_INITIAL_USERNAME;
       const mobile = env.SUPER_ADMIN_INITIAL_MOBILE;
+      const email = env.SUPER_ADMIN_INITIAL_EMAIL || "superadmin@university.ac.ir";
       const password = env.SUPER_ADMIN_INITIAL_PASSWORD;
 
       const existing = await userRepository.findByIdentifier(username);
@@ -128,6 +142,9 @@ class AuthService {
         await userRepository.create({
           username,
           mobile,
+          email,
+          firstName: "مدیر",
+          lastName: "سیستم",
           passwordHash,
           role: "SUPER_ADMIN",
         });

@@ -1,8 +1,5 @@
 import { prisma } from "../config/prisma.js";
 
-/**
- * User Repository - Data access layer for users
- */
 class UserRepository {
   /**
    * Create a new user record
@@ -10,15 +7,29 @@ class UserRepository {
    * @param {Object} data
    * @param {string} data.username
    * @param {string} data.mobile
+   * @param {string} data.email
+   * @param {string} data.firstName
+   * @param {string} data.lastName
    * @param {string} data.passwordHash
    * @param {string} [data.role='USER']
    * @returns {Promise<Object>} Created user
    */
-  async create({ username, mobile, passwordHash, role = "USER" }) {
+  async create({
+    username,
+    mobile,
+    email,
+    firstName,
+    lastName,
+    passwordHash,
+    role = "USER",
+  }) {
     return prisma.user.create({
       data: {
         username,
         mobile,
+        email,
+        firstName,
+        lastName,
         passwordHash,
         role,
       },
@@ -26,6 +37,9 @@ class UserRepository {
         id: true,
         username: true,
         mobile: true,
+        email: true,
+        firstName: true,
+        lastName: true,
         role: true,
         isActive: true,
         createdAt: true,
@@ -46,6 +60,9 @@ class UserRepository {
         id: true,
         username: true,
         mobile: true,
+        email: true,
+        firstName: true,
+        lastName: true,
         role: true,
         permissions: true,
         isActive: true,
@@ -88,6 +105,18 @@ class UserRepository {
   async findByMobile(mobile) {
     return prisma.user.findUnique({
       where: { mobile },
+    });
+  }
+
+  /**
+   * Find user by email
+   *
+   * @param {string} email
+   * @returns {Promise<Object|null>}
+   */
+  async findByEmail(email) {
+    return prisma.user.findUnique({
+      where: { email },
     });
   }
 

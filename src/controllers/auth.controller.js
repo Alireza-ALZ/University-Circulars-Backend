@@ -8,10 +8,14 @@ class AuthController {
 
   register = async (req, res, next) => {
     try {
-      const { username, mobile, password } = req.body;
+      const { username, mobile, email, firstName, lastName, password } =
+        req.body;
       const result = await this.authService.register({
         username,
         mobile,
+        email,
+        firstName,
+        lastName,
         password,
       });
 

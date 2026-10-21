@@ -29,6 +29,7 @@ const envSchema = z.object({
   // Super Admin initial seeding
   SUPER_ADMIN_INITIAL_USERNAME: z.string().default("superadmin"),
   SUPER_ADMIN_INITIAL_MOBILE: z.string().default("09120000000"),
+  SUPER_ADMIN_INITIAL_EMAIL: z.string().default("superadmin@university.ac.ir"),
   SUPER_ADMIN_INITIAL_PASSWORD: z.string().default("Admin@123456"),
 });
 
