@@ -31,11 +31,11 @@ Project skeleton, tooling, database connection, unified error handling, and Swag
 
 Stateless authentication, password hashing, and user profile management.
 
-- `users` MySQL table with roles (`USER`, `ADMIN`, `SUPER_ADMIN`), unique `username`, unique `mobile`, and `password_hash`.
+- `users` MySQL table with roles (`USER`, `ADMIN`, `SUPER_ADMIN`), unique `username`, unique `mobile`, unique `email`, `firstName` (Persian), `lastName` (Persian), and `password_hash`.
 - Seed routine to bootstrap an initial `SUPER_ADMIN` account from environment variables if not present.
 - `POST /api/v1/auth/register`:
-  - Request body: `{ username, password, mobile }`.
-  - Validates username format, mobile number format, and password minimum length.
+  - Request body: `{ username, mobile, email, firstName, lastName, password }`.
+  - Validates username format, mobile number format, valid email, Persian-only first/last names, and password minimum length.
   - Returns 201 Created with JWT and user profile.
 - `POST /api/v1/auth/login`:
   - Request body: `{ identifier, password }` (where identifier is `username` OR `mobile`).
@@ -55,7 +55,8 @@ Stateless authentication, password hashing, and user profile management.
 - `requireRole(...)` middleware to restrict routes by role.
 
 **Acceptance:**
-- A user can register with username, mobile, and password. Duplicate username or mobile receives a standardized 409 Conflict response.
+- A user can register with username, mobile, email, Persian firstName, Persian lastName, and password. Duplicate username, mobile, or email receives a standardized 409 Conflict response.
+- Attempting to register non-Persian first/last names fails with 400 validation error.
 - Users can log in using either their username or their mobile number; bad credentials receive a standardized 401 response with a generic error message.
 - Authenticated user can reset their password by providing current and new password.
 - User can recover/change forgotten password via username or mobile.

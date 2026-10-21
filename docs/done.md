@@ -10,8 +10,19 @@ Append-only. One entry per finished feature, newest at the top. Format:
 
 ---
 
+## 2026-10-21 — F1 Authentication & Identity (JWT + RBAC)
+- Implemented `users` MySQL table with unique indexes on `username` and `mobile`, roles (`USER`, `ADMIN`, `SUPER_ADMIN`), and auto-seeding for initial `SUPER_ADMIN`.
+- Implemented authentication routes with Zod validation, bcrypt password hashing, and stateless JWT tokens:
+  - `POST /api/v1/auth/register` (Username, Password, Mobile)
+  - `POST /api/v1/auth/login` (Username OR Mobile, Password)
+  - `POST /api/v1/auth/reset-password` (Protected: Current Password, New Password)
+  - `POST /api/v1/auth/forgot-password` (Public: Username OR Mobile, New Password)
+  - `GET /api/v1/auth/me` (Protected: Profile inspection)
+- Created `authenticateToken` and `requireRole` middleware enforcing RBAC on the backend.
+- Fully documented all auth routes with interactive Swagger UI schemas at `/api/docs`.
+
 ## 2026-10-18 — F0 Scaffolding & Core Architecture
-- Initialized Node.js project using ES Modules with Express, `mysql2/promise` connection pool, Helmet, CORS, and Zod environment parsing.
+- Initialized Node.js project using ES Modules with Express, `mysql2/promise` connection pool, CORS, and Zod environment parsing.
 - Implemented standard Unified Response Envelope utility (`successResponse`, `errorResponse`) and global error/404 handling middleware.
 - Configured OpenAPI 3.0 Swagger documentation at `/api/docs` and `/api/docs.json`.
 - Implemented `GET /api/v1/health` endpoint returning system uptime and MySQL connectivity status.

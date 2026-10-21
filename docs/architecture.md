@@ -47,47 +47,23 @@ The system is a unified monolithic REST API designed to serve both the Next.js w
 │   ├── project.md
 │   ├── rules.md
 │   └── stack.md
+├── prisma/
+│   └── schema.prisma         # Prisma schema definition for MySQL
 ├── uploads/                  # Uploaded circular files (gitignored except .gitkeep)
 ├── src/
 │   ├── config/
 │   │   ├── env.js            # Validated environment configuration
-│   │   ├── database.js       # Database connection & client setup
+│   │   ├── prisma.js         # PrismaClient singleton & connectivity check
 │   │   └── swagger.js        # Swagger JSDoc / OpenAPI setup
 │   ├── controllers/          # HTTP controllers (request parsing, response dispatch)
-│   │   ├── auth.controller.js
-│   │   ├── circular.controller.js
-│   │   ├── category.controller.js
-│   │   ├── ticket.controller.js
-│   │   └── admin.controller.js
-│   ├── middlewares/
-│   │   ├── auth.middleware.js       # JWT token verification
-│   │   ├── rbac.middleware.js       # Role & permission enforcement
-│   │   ├── validate.middleware.js   # Request validation middleware
-│   │   ├── upload.middleware.js     # Multer file upload & security checks
-│   │   └── error.middleware.js      # Global error catch & unified response
-│   ├── models/                      # Database models / schemas
-│   │   ├── user.model.js
-│   │   ├── category.model.js
-│   │   ├── circular.model.js
-│   │   └── ticket.model.js
-│   ├── services/                    # Business logic and database operations
-│   │   ├── auth.service.js
-│   │   ├── circular.service.js
-│   │   ├── category.service.js
-│   │   ├── ticket.service.js
-│   │   └── admin.service.js
-│   ├── utils/
-│   │   ├── response.util.js         # Response builders (success, error)
-│   │   └── file.util.js             # File naming, path sanitation, deletion
-│   ├── routes/                      # Route definitions with Swagger JSDoc
-│   │   ├── auth.routes.js
-│   │   ├── circular.routes.js
-│   │   ├── category.routes.js
-│   │   ├── ticket.routes.js
-│   │   ├── admin.routes.js
-│   │   └── index.js                 # Master router mounting /api/v1
-│   ├── app.js                       # Express application configuration
-│   └── server.js                    # Server listener & bootstrap
+│   ├── services/             # Core business logic and service orchestration
+│   ├── repositories/         # Database persistence layer using Prisma queries
+│   ├── validations/          # Zod validation schemas
+│   ├── middlewares/          # Auth, RBAC, error handling, validation, multer
+│   ├── routes/               # Express route definitions with Swagger annotations
+│   ├── utils/                # Response helpers, hash & token utilities
+│   ├── app.js                # Express app setup and middleware registration
+│   └── server.js             # Server listener & database bootstrap
 ├── package.json
 ├── .env.example
 └── CLAUDE.md
@@ -95,56 +71,114 @@ The system is a unified monolithic REST API designed to serve both the Next.js w
 
 ---
 
-## Data Model (MySQL)
+## Data Model (Prisma / MySQL)
 
-```sql
--- Users Table
-CREATE TABLE IF NOT EXISTS users (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  username VARCHAR(50) NOT NULL UNIQUE,
-  mobile VARCHAR(20) NOT NULL UNIQUE,
-  password_hash VARCHAR(255) NOT NULL,
-  role ENUM('USER', 'ADMIN', 'SUPER_ADMIN') NOT NULL DEFAULT 'USER',
-  permissions JSON NULL,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_users_username (username),
-  INDEX idx_users_mobile (mobile)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-```
+Defined in `prisma/schema.prisma`:
+
+```prisma
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum TicketStatus {
+  PENDING
+  ANSWERED
+  CLOSED
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(50)
+  mobile       String   @unique @db.VarChar(20)
+  email        String   @unique @db.VarChar(100)
+  firstName    String   @map("first_name") @db.VarChar(50)
+  lastName     String   @map("last_name") @db.VarChar(50)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         Role     @default(USER)
+  permissions  Json?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  createdCirculars Circular[]    @relation("CircularCreator")
+  tickets          Ticket[]      @relation("UserTickets")
+  ticketReplies    TicketReply[]
+
+  @@map("users")
+}
 
 model Category {
-  id          Int        @id @default(autoincrement())
-  name        String     @unique
-  slug        String     @unique
-  description String?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(100)
+  slug        String   @unique @db.VarChar(100)
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   circulars   Circular[]
+
+  @@map("categories")
 }
 
 model Circular {
-  id              Int       @id @default(autoincrement())
-  title           String
-  circularNumber  String    @unique // Official administrative reference code
-  issueDate       DateTime  // Official circular issuance date
-  categoryId      Int
-  category        Category  @relation(fields: [categoryId], references: [id])
-  summary         String    @db.Text
-  description     String?   @db.LongText
-  issuingAuthority String   // e.g. "معاونت آموزشی", "معاونت دانشجویی"
-  isFeatured      Boolean   @default(false) // Selected/favorite for homepage banner
-  
-  // File metadata
-  fileUrl         String
-  fileName        String
-  fileSize        Int       // in bytes
-  mimeType        String
-  
-  createdById     Int
-  createdBy       User      @relation("CircularCreator", fields: [createdById], references: [id])
+  id               Int      @id @default(autoincrement())
+  title            String   @db.VarChar(255)
+  circularNumber   String   @unique @map("circular_number") @db.VarChar(100)
+  issueDate        DateTime @map("issue_date")
+  categoryId       Int      @map("category_id")
+  category         Category @relation(fields: [categoryId], references: [id])
+  summary          String   @db.Text
+  description      String?  @db.LongText
+  issuingAuthority String   @map("issuing_authority") @db.VarChar(150)
+  isFeatured       Boolean  @default(false) @map("is_featured")
+
+  fileUrl          String   @map("file_url") @db.VarChar(500)
+  fileName         String   @map("file_name") @db.VarChar(255)
+  fileSize         Int      @map("file_size")
+  mimeType         String   @map("mime_type") @db.VarChar(100)
+
+  createdById      Int      @map("created_by_id")
+  createdBy        User     @relation("CircularCreator", fields: [createdById], references: [id])
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  tickets          Ticket[]
+
+  @@map("circulars")
+}
+
+model Ticket {
+  id           Int          @id @default(autoincrement())
+  userId       Int          @map("user_id")
+  user         User         @relation("UserTickets", fields: [userId], references: [id])
+  circularId   Int?         @map("circular_id")
+  circular     Circular?    @relation(fields: [circularId], references: [id])
+  subject      String       @db.VarChar(255)
+  questionText String       @map("question_text") @db.Text
+  status       TicketStatus @default(PENDING)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  replies      TicketReply[]
+
+  @@map("tickets")
+}
+
+model TicketReply {
+  id         Int      @id @default(autoincrement())
+  ticketId   Int      @map("ticket_id")
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId     Int      @map("user_id")
+  user       User     @relation(fields: [userId], references: [id])
+  replyText  String   @map("reply_text") @db.Text
+  isOfficial Boolean  @default(false) @map("is_official")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("ticket_replies")
+}
+```
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -274,7 +308,7 @@ Base URL: `/api/v1`
 
 | Method | Endpoint | Access | Body Payload | Description |
 |---|---|---|---|---|
-| `POST` | `/auth/register` | Public | `{ username, mobile, password }` | Register new user account (`USER` role) |
+| `POST` | `/auth/register` | Public | `{ username, mobile, email, firstName, lastName, password }` | Register new user account (`USER` role, Persian names required) |
 | `POST` | `/auth/login` | Public | `{ identifier, password }` | Authenticate with username OR mobile + password; returns JWT & user profile |
 | `POST` | `/auth/reset-password` | Authenticated | `{ currentPassword, newPassword }` | Change password for current logged-in user |
 | `POST` | `/auth/forgot-password` | Public | `{ identifier, newPassword }` | Reset forgotten password via username OR mobile |
