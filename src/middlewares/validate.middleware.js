@@ -1,16 +1,19 @@
 import { errorResponse } from "../utils/response.util.js";
 
 /**
- * Middleware factory for request validation using Zod.
+ * Middleware factory for request validation using Joi.
  *
- * @param {import('zod').ZodSchema} schema - Zod schema to validate req.body against
+ * @param {import('joi').ObjectSchema} schema - Joi schema to validate req.body against
  * @returns {import('express').RequestHandler}
  */
 export const validateBody = (schema) => (req, res, next) => {
-  const result = schema.safeParse(req.body);
+  const { error, value } = schema.validate(req.body || {}, {
+    abortEarly: false,
+    stripUnknown: true,
+  });
 
-  if (!result.success) {
-    const details = result.error.errors.map((err) => ({
+  if (error) {
+    const details = error.details.map((err) => ({
       field: err.path.join("."),
       message: err.message,
     }));
@@ -23,6 +26,6 @@ export const validateBody = (schema) => (req, res, next) => {
     });
   }
 
-  req.body = result.data;
+  req.body = value;
   next();
 };
