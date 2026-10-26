@@ -63,6 +63,10 @@ The codebase strictly follows the **Route → Controller → Service → Reposit
 | Sync DB schema | `npx prisma db push` | Pushes Prisma schema changes to MySQL and generates client |
 | Prisma Studio | `npx prisma studio` | Interactive web GUI to browse and edit database tables |
 | Generate Prisma | `npx prisma generate` | Regenerates Prisma Client |
+| Run all tests | `npm test` | Runs unit & integration test suites |
+| Run unit tests | `npm run test:unit` | Runs isolated unit tests |
+| Run integration tests | `npm run test:integration` | Runs full HTTP integration tests with test DB |
+| Test coverage | `npm run test:coverage` | Generates test coverage report |
 | Swagger documentation | Open `http://localhost:5000/api/docs` | Access live Swagger UI |
 
 ## Environment Variables

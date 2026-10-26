@@ -53,7 +53,10 @@ This repository follows a strict **Documentation-Driven Development** process:
 |---|---|
 | Run dev server | `npm run dev` |
 | Start production | `npm start` |
-| Syntax/Lint check | `npm run lint` |
+| Run all tests | `npm test` |
+| Run unit tests | `npm run test:unit` |
+| Run integration tests | `npm run test:integration` |
+| Test coverage | `npm run test:coverage` |
 | Swagger documentation | Visit `http://localhost:5000/api/docs` |
 
 ---

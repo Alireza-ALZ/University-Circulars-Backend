@@ -10,6 +10,12 @@ Append-only. One entry per finished feature, newest at the top. Format:
 
 ---
 
+## 2026-10-23 — Testing Suite (Unit & Integration Tests for Authentication)
+- Configured Jest with native ES Modules support, custom setup/teardown, and dedicated MySQL test database synchronization.
+- Implemented comprehensive Unit Tests covering validations (Zod schemas), utilities (bcrypt, JWT, unified response), services, controllers, and middlewares (auth, RBAC, validate, error handling) with 133 tests.
+- Implemented end-to-end Integration Tests covering all 5 authentication endpoints (`register`, `login`, `reset-password`, `forgot-password`, `me`), unified envelope verification, RBAC, and error edge cases with 57 tests.
+- Reached 190 passing tests with 100% test pass rate and high code coverage across core authentication modules.
+
 ## 2026-10-21 — F1 Authentication & Identity (JWT + RBAC)
 - Implemented `users` MySQL table with unique indexes on `username` and `mobile`, roles (`USER`, `ADMIN`, `SUPER_ADMIN`), and auto-seeding for initial `SUPER_ADMIN`.
 - Implemented authentication routes with Zod validation, bcrypt password hashing, and stateless JWT tokens:
