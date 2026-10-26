@@ -1,3 +1,6 @@
+## [1.1.1]
+### test
+- Add `unit` & `integration` test for project (`Health` & `Auth`). [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/3)
 ## [1.1.0]
 ### feature
 - Implement `Authentication` & `Authorization`. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/1)
