@@ -82,6 +82,47 @@ You can test requests, inspect schemas, and view auth requirements directly insi
 
 ---
 
+## Testing
+
+The test suite is built with **Jest** and consists of two separate projects:
+
+| Command | Description |
+|---|---|
+| `npm test` | Run the full suite (unit + integration) |
+| `npm run test:unit` | Unit tests only — no database needed |
+| `npm run test:integration` | Full HTTP tests against a real, dedicated MySQL test database |
+| `npm run test:coverage` | Generate a test coverage report |
+| `npm run test:watch` | Watch mode — affected tests re-run automatically on save |
+
+### One-time Setup for Integration Tests
+
+Integration tests connect to a **real MySQL database** named `university_circular_db_test`, configured in the `.env.test` file.
+Since this file is git-ignored and won't come with a fresh clone, create it once:
+
+```bash
+cp .env.example .env.test
+```
+
+Then point the database values in `.env.test` at the test database:
+
+```env
+DATABASE_URL="mysql://root:your_mysql_password@localhost:3306/university_circular_db_test"
+DB_NAME=university_circular_db_test
+```
+
+And create the test database in MySQL:
+
+```sql
+CREATE DATABASE IF NOT EXISTS university_circular_db_test
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+> **Note:** The test database schema is synced automatically with `prisma db push` before the test run — no manual migration needed.
+>
+> **Safety guard:** The test suite refuses to clean or sync any database whose connection URL does not contain `test`, protecting the dev database from being accidentally wiped.
+
+---
+
 ## API Contract & Standards
 
 ### Base URL
@@ -150,31 +191,4 @@ http://localhost:5000/api/v1
 ├── .env.example        # Environment variable template
 ├── package.json
 └── README.md
-```
-
----
-
-## Health Check
-Verify your backend setup anytime by sending a GET request:
-```bash
-curl http://localhost:5000/api/v1/health
-```
-Response:
-```json
-{
-  "success": true,
-  "statusCode": 200,
-  "message": "System is healthy",
-  "data": {
-    "status": "UP",
-    "uptimeSeconds": 15,
-    "timestamp": "2026-10-18T10:00:00.000Z",
-    "environment": "development",
-    "database": {
-      "type": "MySQL",
-      "connected": true
-    }
-  },
-  "error": null
-}
 ```
