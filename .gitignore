@@ -3,9 +3,11 @@
 
 *.pdf
 .env
+.env.test
 
 .vscode
 .claude
+coverage/
 
 node_modules/
 uploads/*

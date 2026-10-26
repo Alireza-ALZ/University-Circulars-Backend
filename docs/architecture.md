@@ -50,6 +50,10 @@ The system is a unified monolithic REST API designed to serve both the Next.js w
 ├── prisma/
 │   └── schema.prisma         # Prisma schema definition for MySQL
 ├── uploads/                  # Uploaded circular files (gitignored except .gitkeep)
+├── tests/                    # Unit and integration test suites
+│   ├── helpers/              # Test fixtures, mock builders, DB cleanup, auth helpers
+│   ├── unit/                 # Unit tests (validations, utils, services, controllers, middlewares)
+│   └── integration/          # HTTP integration tests against isolated test database
 ├── src/
 │   ├── config/
 │   │   ├── env.js            # Validated environment configuration

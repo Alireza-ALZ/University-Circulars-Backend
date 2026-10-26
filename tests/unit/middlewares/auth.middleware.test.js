@@ -1,0 +1,258 @@
+import { jest } from "@jest/globals";
+import {
+  mockRequest,
+  mockResponse,
+  mockNext,
+} from "../../helpers/mock-builders.js";
+
+const mockVerifyToken = jest.fn();
+await jest.unstable_mockModule("../../../src/utils/token.util.js", () => ({
+  verifyToken: mockVerifyToken,
+}));
+
+const mockFindById = jest.fn();
+await jest.unstable_mockModule(
+  "../../../src/repositories/user.repository.js",
+  () => ({
+    userRepository: {
+      findById: mockFindById,
+    },
+  }),
+);
+
+const { authenticateToken, requireRole } =
+  await import("../../../src/middlewares/auth.middleware.js");
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+// ═══════════════════════════════════════════════════════════════
+// authenticateToken
+// ═══════════════════════════════════════════════════════════════
+
+describe("authenticateToken", () => {
+  const activeUser = {
+    id: 1,
+    username: "test_user",
+    mobile: "09123456789",
+    email: "test@university.ac.ir",
+    firstName: "علیرضا",
+    lastName: "علیزاده",
+    role: "USER",
+    permissions: null,
+    isActive: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  test("calls next() and attaches req.user for valid token + active user", async () => {
+    mockVerifyToken.mockReturnValue({ id: 1 });
+    mockFindById.mockResolvedValue(activeUser);
+
+    const req = mockRequest({
+      headers: { authorization: "Bearer valid-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await authenticateToken(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(req.user).toBeDefined();
+    expect(req.user.id).toBe(1);
+    expect(req.user.username).toBe("test_user");
+    expect(req.user.role).toBe("USER");
+  });
+
+  test("attaches correct fields to req.user", async () => {
+    mockVerifyToken.mockReturnValue({ id: 1 });
+    mockFindById.mockResolvedValue(activeUser);
+
+    const req = mockRequest({
+      headers: { authorization: "Bearer valid-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await authenticateToken(req, res, next);
+
+    expect(req.user).toEqual({
+      id: 1,
+      username: "test_user",
+      mobile: "09123456789",
+      role: "USER",
+      permissions: null,
+      isActive: true,
+    });
+  });
+
+  test("returns 401 when no Authorization header", async () => {
+    const req = mockRequest({ headers: {} });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await authenticateToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        statusCode: 401,
+      }),
+    );
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 401 when Authorization header doesn't start with 'Bearer '", async () => {
+    const req = mockRequest({
+      headers: { authorization: "Basic some-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await authenticateToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 401 when token is invalid (verifyToken throws)", async () => {
+    mockVerifyToken.mockImplementation(() => {
+      throw new Error("invalid token");
+    });
+
+    const req = mockRequest({
+      headers: { authorization: "Bearer invalid-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await authenticateToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    const body = res.json.mock.calls[0][0];
+    expect(body.error.code).toBe("INVALID_OR_EXPIRED_TOKEN");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 401 when user not found in DB (deleted account)", async () => {
+    mockVerifyToken.mockReturnValue({ id: 999 });
+    mockFindById.mockResolvedValue(null);
+
+    const req = mockRequest({
+      headers: { authorization: "Bearer valid-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await authenticateToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    const body = res.json.mock.calls[0][0];
+    expect(body.message).toContain("no longer exists");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 403 when user isActive is false (deactivated)", async () => {
+    mockVerifyToken.mockReturnValue({ id: 1 });
+    mockFindById.mockResolvedValue({
+      ...activeUser,
+      isActive: false,
+    });
+
+    const req = mockRequest({
+      headers: { authorization: "Bearer valid-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await authenticateToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    const body = res.json.mock.calls[0][0];
+    expect(body.error.code).toBe("ACCOUNT_DEACTIVATED");
+    expect(next).not.toHaveBeenCalled();
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+// requireRole
+// ═══════════════════════════════════════════════════════════════
+
+describe("requireRole", () => {
+  test("calls next() when user role is in allowedRoles", () => {
+    const req = mockRequest({ user: { role: "ADMIN" } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requireRole(["ADMIN", "SUPER_ADMIN"])(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+  });
+
+  test("returns 403 when user role is NOT in allowedRoles", () => {
+    const req = mockRequest({ user: { role: "USER" } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requireRole(["ADMIN", "SUPER_ADMIN"])(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    const body = res.json.mock.calls[0][0];
+    expect(body.error.code).toBe("FORBIDDEN");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 401 when req.user is undefined", () => {
+    const req = mockRequest();
+    const res = mockResponse();
+    const next = mockNext();
+
+    requireRole(["ADMIN"])(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("works with single role array", () => {
+    const req = mockRequest({ user: { role: "ADMIN" } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requireRole(["ADMIN"])(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+  });
+
+  test("USER cannot access ADMIN-only route", () => {
+    const req = mockRequest({ user: { role: "USER" } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requireRole(["ADMIN"])(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("ADMIN can access ADMIN+SUPER_ADMIN route", () => {
+    const req = mockRequest({ user: { role: "ADMIN" } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requireRole(["ADMIN", "SUPER_ADMIN"])(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+  });
+
+  test("SUPER_ADMIN can access ADMIN+SUPER_ADMIN route", () => {
+    const req = mockRequest({ user: { role: "SUPER_ADMIN" } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requireRole(["ADMIN", "SUPER_ADMIN"])(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+  });
+});

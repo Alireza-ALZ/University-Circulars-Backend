@@ -1,12 +1,17 @@
 {
   "name": "university-circular-backend",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Backend API for University Circular Management & Q&A System",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "NODE_OPTIONS=--experimental-vm-modules npx jest --runInBand",
+    "test:unit": "NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects unit",
+    "test:integration": "NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects integration --runInBand",
+    "test:coverage": "NODE_OPTIONS=--experimental-vm-modules npx jest --coverage --runInBand",
+    "test:watch": "NODE_OPTIONS=--experimental-vm-modules npx jest --watch --runInBand"
   },
   "keywords": [
     "express",
@@ -29,7 +34,11 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@swc/core": "^1.16.20",
+    "@swc/jest": "^0.2.39",
+    "jest": "^30.5.2",
     "nodemon": "^3.1.9",
-    "prisma": "^6.19.3"
+    "prisma": "^6.19.3",
+    "supertest": "^7.3.1"
   }
 }
