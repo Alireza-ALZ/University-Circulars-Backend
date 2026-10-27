@@ -5,6 +5,23 @@ import {
   forgotPasswordSchema,
 } from "../../../src/validations/auth.validation.js";
 
+// Helper to validate using Joi schema and return standard result shape
+const validate = (schema, data) => {
+  const { error, value } = schema.validate(data, { abortEarly: false });
+  return {
+    success: !error,
+    data: value,
+    error: error
+      ? {
+          errors: error.details.map((d) => ({
+            message: d.message,
+            path: d.path,
+          })),
+        }
+      : null,
+  };
+};
+
 // ═══════════════════════════════════════════════════════════════
 // registerSchema
 // ═══════════════════════════════════════════════════════════════
@@ -16,13 +33,13 @@ describe("registerSchema", () => {
     email: "test@university.ac.ir",
     firstName: "علیرضا",
     lastName: "علیزاده",
-    password: "password123",
+    password: "Password@123",
   };
 
   // ── Happy path ────────────────────────────────────────────
 
   test("accepts valid registration data", () => {
-    const result = registerSchema.safeParse(validData);
+    const result = validate(registerSchema, validData);
     expect(result.success).toBe(true);
     expect(result.data).toMatchObject({
       username: "test_user",
@@ -33,23 +50,22 @@ describe("registerSchema", () => {
   });
 
   test("trims whitespace from all string fields", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       username: "  test_user  ",
       mobile: " 09123456789 ",
       email: "  Test@University.ac.ir  ",
       firstName: "  علیرضا  ",
-      password: "  password123  ",
     });
     expect(result.success).toBe(true);
     expect(result.data.username).toBe("test_user");
     expect(result.data.mobile).toBe("09123456789");
     expect(result.data.firstName).toBe("علیرضا");
-    expect(result.data.password).toBe("password123");
+    expect(result.data.password).toBe("Password@123");
   });
 
   test("lowercases email", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       email: "TEST@University.AC.IR",
     });
@@ -58,7 +74,7 @@ describe("registerSchema", () => {
   });
 
   test("accepts username with underscores", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       username: "student_ali_123",
     });
@@ -66,7 +82,7 @@ describe("registerSchema", () => {
   });
 
   test("accepts Persian firstName with half-space (ZWNJ)", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       firstName: "علی‌رضا", // contains ZWNJ between علی and رضا
     });
@@ -74,7 +90,7 @@ describe("registerSchema", () => {
   });
 
   test("accepts Persian firstName with space", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       firstName: "علی رضا",
     });
@@ -93,14 +109,14 @@ describe("registerSchema", () => {
   ])("rejects missing %s", (field) => {
     const data = { ...validData };
     delete data[field];
-    const result = registerSchema.safeParse(data);
+    const result = validate(registerSchema, data);
     expect(result.success).toBe(false);
   });
 
   // ── Username validation ───────────────────────────────────
 
   test("rejects username shorter than 3 characters", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       username: "ab",
     });
@@ -109,7 +125,7 @@ describe("registerSchema", () => {
   });
 
   test("rejects username longer than 30 characters", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       username: "a".repeat(31),
     });
@@ -120,7 +136,7 @@ describe("registerSchema", () => {
   test("rejects username with special characters", () => {
     const cases = ["user@name", "user#1", "user name", "user.name"];
     for (const username of cases) {
-      const result = registerSchema.safeParse({ ...validData, username });
+      const result = validate(registerSchema, { ...validData, username });
       expect(result.success).toBe(false);
     }
   });
@@ -128,7 +144,7 @@ describe("registerSchema", () => {
   // ── Mobile validation ─────────────────────────────────────
 
   test("rejects mobile not starting with 09", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       mobile: "0812345678",
     });
@@ -138,13 +154,13 @@ describe("registerSchema", () => {
   test("rejects mobile with wrong length", () => {
     const cases = ["091234567", "091234567890", "0912345"];
     for (const mobile of cases) {
-      const result = registerSchema.safeParse({ ...validData, mobile });
+      const result = validate(registerSchema, { ...validData, mobile });
       expect(result.success).toBe(false);
     }
   });
 
   test("rejects mobile with international format", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       mobile: "+989123456789",
     });
@@ -152,7 +168,7 @@ describe("registerSchema", () => {
   });
 
   test("rejects mobile with letters", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       mobile: "0912345678a",
     });
@@ -169,13 +185,13 @@ describe("registerSchema", () => {
       "spaces @mail.com",
     ];
     for (const email of cases) {
-      const result = registerSchema.safeParse({ ...validData, email });
+      const result = validate(registerSchema, { ...validData, email });
       expect(result.success).toBe(false);
     }
   });
 
   test("rejects email longer than 100 characters", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       email: "a".repeat(96) + "@t.ir",
     });
@@ -185,7 +201,7 @@ describe("registerSchema", () => {
   // ── Name validation (Persian) ─────────────────────────────
 
   test("rejects Latin firstName", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       firstName: "John",
     });
@@ -194,7 +210,7 @@ describe("registerSchema", () => {
   });
 
   test("rejects Latin lastName", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       lastName: "Doe",
     });
@@ -202,7 +218,7 @@ describe("registerSchema", () => {
   });
 
   test("rejects mixed Persian-Latin firstName", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       firstName: "علیAli",
     });
@@ -210,7 +226,7 @@ describe("registerSchema", () => {
   });
 
   test("rejects firstName shorter than 2 characters", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       firstName: "ع",
     });
@@ -219,7 +235,7 @@ describe("registerSchema", () => {
   });
 
   test("rejects firstName longer than 50 characters", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       firstName: "ع".repeat(51),
     });
@@ -227,7 +243,7 @@ describe("registerSchema", () => {
   });
 
   test("rejects numbers in firstName", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
       firstName: "علی123",
     });
@@ -237,28 +253,72 @@ describe("registerSchema", () => {
   // ── Password validation ───────────────────────────────────
 
   test("rejects password shorter than 6 characters", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
-      password: "12345",
+      password: "Aa@1",
     });
     expect(result.success).toBe(false);
     expect(result.error.errors[0].message).toContain("at least 6");
   });
 
   test("rejects password longer than 100 characters", () => {
-    const result = registerSchema.safeParse({
+    const result = validate(registerSchema, {
       ...validData,
-      password: "a".repeat(101),
+      password: "A@1" + "a".repeat(100),
     });
     expect(result.success).toBe(false);
   });
 
-  test("accepts password exactly 6 characters", () => {
-    const result = registerSchema.safeParse({
+  test("accepts password exactly 6 characters with letter, number, and special char", () => {
+    const result = validate(registerSchema, {
       ...validData,
-      password: "123456",
+      password: "Aa1@bc",
     });
     expect(result.success).toBe(true);
+  });
+
+  test("rejects password missing numbers", () => {
+    const result = validate(registerSchema, {
+      ...validData,
+      password: "Password@abc",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error.errors[0].message).toContain(
+      "English letters, numbers, and special characters",
+    );
+  });
+
+  test("rejects password missing special characters", () => {
+    const result = validate(registerSchema, {
+      ...validData,
+      password: "Password123",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error.errors[0].message).toContain(
+      "English letters, numbers, and special characters",
+    );
+  });
+
+  test("rejects password missing English letters", () => {
+    const result = validate(registerSchema, {
+      ...validData,
+      password: "123456@#$",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error.errors[0].message).toContain(
+      "English letters, numbers, and special characters",
+    );
+  });
+
+  test("rejects password containing Persian letters", () => {
+    const result = validate(registerSchema, {
+      ...validData,
+      password: "Password@123علی",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error.errors[0].message).toContain(
+      "cannot contain Persian letters",
+    );
   });
 });
 
@@ -268,50 +328,50 @@ describe("registerSchema", () => {
 
 describe("loginSchema", () => {
   test("accepts valid login data", () => {
-    const result = loginSchema.safeParse({
+    const result = validate(loginSchema, {
       identifier: "test_user",
-      password: "password123",
+      password: "Password@123",
     });
     expect(result.success).toBe(true);
   });
 
   test("accepts mobile as identifier", () => {
-    const result = loginSchema.safeParse({
+    const result = validate(loginSchema, {
       identifier: "09123456789",
-      password: "password123",
+      password: "Password@123",
     });
     expect(result.success).toBe(true);
   });
 
   test("trims identifier whitespace", () => {
-    const result = loginSchema.safeParse({
+    const result = validate(loginSchema, {
       identifier: "  test_user  ",
-      password: "password123",
+      password: "Password@123",
     });
     expect(result.success).toBe(true);
     expect(result.data.identifier).toBe("test_user");
   });
 
   test("rejects missing identifier", () => {
-    const result = loginSchema.safeParse({ password: "password123" });
+    const result = validate(loginSchema, { password: "Password@123" });
     expect(result.success).toBe(false);
   });
 
   test("rejects identifier shorter than 3 characters", () => {
-    const result = loginSchema.safeParse({
+    const result = validate(loginSchema, {
       identifier: "ab",
-      password: "password123",
+      password: "Password@123",
     });
     expect(result.success).toBe(false);
   });
 
   test("rejects missing password", () => {
-    const result = loginSchema.safeParse({ identifier: "test_user" });
+    const result = validate(loginSchema, { identifier: "test_user" });
     expect(result.success).toBe(false);
   });
 
   test("rejects empty password", () => {
-    const result = loginSchema.safeParse({
+    const result = validate(loginSchema, {
       identifier: "test_user",
       password: "",
     });
@@ -325,48 +385,64 @@ describe("loginSchema", () => {
 
 describe("resetPasswordSchema", () => {
   test("accepts valid reset password data", () => {
-    const result = resetPasswordSchema.safeParse({
+    const result = validate(resetPasswordSchema, {
       currentPassword: "oldPassword",
-      newPassword: "newPassword123",
+      newPassword: "NewPassword@123",
     });
     expect(result.success).toBe(true);
   });
 
   test("rejects missing currentPassword", () => {
-    const result = resetPasswordSchema.safeParse({
-      newPassword: "newPassword123",
+    const result = validate(resetPasswordSchema, {
+      newPassword: "NewPassword@123",
     });
     expect(result.success).toBe(false);
   });
 
   test("rejects empty currentPassword", () => {
-    const result = resetPasswordSchema.safeParse({
+    const result = validate(resetPasswordSchema, {
       currentPassword: "",
-      newPassword: "newPassword123",
+      newPassword: "NewPassword@123",
     });
     expect(result.success).toBe(false);
   });
 
   test("rejects newPassword shorter than 6 characters", () => {
-    const result = resetPasswordSchema.safeParse({
+    const result = validate(resetPasswordSchema, {
       currentPassword: "oldPassword",
-      newPassword: "12345",
+      newPassword: "Aa@1",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  test("rejects newPassword without special character", () => {
+    const result = validate(resetPasswordSchema, {
+      currentPassword: "oldPassword",
+      newPassword: "NewPassword123",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  test("rejects newPassword with Persian characters", () => {
+    const result = validate(resetPasswordSchema, {
+      currentPassword: "oldPassword",
+      newPassword: "NewPassword@123فارسی",
     });
     expect(result.success).toBe(false);
   });
 
   test("rejects newPassword longer than 100 characters", () => {
-    const result = resetPasswordSchema.safeParse({
+    const result = validate(resetPasswordSchema, {
       currentPassword: "oldPassword",
-      newPassword: "a".repeat(101),
+      newPassword: "A@1" + "a".repeat(100),
     });
     expect(result.success).toBe(false);
   });
 
   test("accepts newPassword same as currentPassword", () => {
-    const result = resetPasswordSchema.safeParse({
-      currentPassword: "samePassword",
-      newPassword: "samePassword",
+    const result = validate(resetPasswordSchema, {
+      currentPassword: "Password@123",
+      newPassword: "Password@123",
     });
     expect(result.success).toBe(true);
   });
@@ -378,47 +454,48 @@ describe("resetPasswordSchema", () => {
 
 describe("forgotPasswordSchema", () => {
   test("accepts valid forgot password data", () => {
-    const result = forgotPasswordSchema.safeParse({
+    const result = validate(forgotPasswordSchema, {
       identifier: "test_user",
-      newPassword: "newPassword123",
+      newPassword: "NewPassword@123",
     });
     expect(result.success).toBe(true);
   });
 
   test("accepts mobile as identifier", () => {
-    const result = forgotPasswordSchema.safeParse({
+    const result = validate(forgotPasswordSchema, {
       identifier: "09123456789",
-      newPassword: "newPassword123",
+      newPassword: "NewPassword@123",
     });
     expect(result.success).toBe(true);
   });
 
   test("rejects missing identifier", () => {
-    const result = forgotPasswordSchema.safeParse({
-      newPassword: "newPassword123",
+    const result = validate(forgotPasswordSchema, {
+      newPassword: "NewPassword@123",
     });
     expect(result.success).toBe(false);
   });
 
   test("rejects identifier shorter than 3 characters", () => {
-    const result = forgotPasswordSchema.safeParse({
+    const result = validate(forgotPasswordSchema, {
       identifier: "ab",
-      newPassword: "newPassword123",
+      newPassword: "NewPassword@123",
     });
     expect(result.success).toBe(false);
   });
 
-  test("rejects missing newPassword", () => {
-    const result = forgotPasswordSchema.safeParse({
+  test("rejects newPassword missing special character", () => {
+    const result = validate(forgotPasswordSchema, {
       identifier: "test_user",
+      newPassword: "NewPassword123",
     });
     expect(result.success).toBe(false);
   });
 
-  test("rejects newPassword shorter than 6 characters", () => {
-    const result = forgotPasswordSchema.safeParse({
+  test("rejects newPassword with Persian characters", () => {
+    const result = validate(forgotPasswordSchema, {
       identifier: "test_user",
-      newPassword: "12345",
+      newPassword: "NewPassword@123فارسی",
     });
     expect(result.success).toBe(false);
   });

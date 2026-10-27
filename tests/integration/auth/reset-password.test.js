@@ -25,7 +25,7 @@ afterAll(async () => {
 });
 
 describe("POST /api/v1/auth/reset-password", () => {
-  const newPassword = "newSecurePassword123";
+  const newPassword = "NewSecure@123";
 
   // ── Happy path ──────────────────────────────────────────────
 

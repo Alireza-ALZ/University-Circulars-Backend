@@ -1,4 +1,4 @@
-import { z } from "zod";
+import Joi from "joi";
 import { validateBody } from "../../../src/middlewares/validate.middleware.js";
 import {
   mockRequest,
@@ -6,10 +6,10 @@ import {
   mockNext,
 } from "../../helpers/mock-builders.js";
 
-const testSchema = z.object({
-  name: z.string().min(2),
-  age: z.coerce.number().min(0),
-  email: z.string().email().toLowerCase(),
+const testSchema = Joi.object({
+  name: Joi.string().min(2).required(),
+  age: Joi.number().min(0).required(),
+  email: Joi.string().email().lowercase().required(),
 });
 
 describe("validateBody", () => {

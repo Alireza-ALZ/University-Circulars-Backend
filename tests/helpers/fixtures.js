@@ -6,7 +6,7 @@ export const validUser = {
   email: "test@university.ac.ir",
   firstName: "علیرضا",
   lastName: "علیزاده",
-  password: "password123",
+  password: "Password@123",
 };
 
 export const validUser2 = {
@@ -15,7 +15,7 @@ export const validUser2 = {
   email: "second@university.ac.ir",
   firstName: "محمد",
   lastName: "احمدی",
-  password: "securePass456",
+  password: "SecurePass@456",
 };
 
 // ── Mock user object as returned by repository ──────────────
