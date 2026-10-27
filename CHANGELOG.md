@@ -1,3 +1,7 @@
+## [1.1.2]
+### refactor
+- Use `Joi` instead of `zod` package for schema validation. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/6)
+- Make `SUPER_ADMIN` env's REQUIRED. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/6)
 ## [1.1.1]
 ### test
 - Add `unit` & `integration` test for project (`Health` & `Auth`). [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/3)
