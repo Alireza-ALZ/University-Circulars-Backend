@@ -15,7 +15,7 @@ Monolithic Node.js REST API with Express, modern JavaScript (ES Modules), Prisma
 | Multer | File Upload | Handling multipart/form-data for circular attachments (PDFs, docs) |
 | JSON Web Tokens (`jsonwebtoken`) | Authentication | Stateless authentication for Web and Mobile clients |
 | bcryptjs | Password Hashing | Secure one-way hashing for user and admin passwords |
-| Zod | Schema Validation | Declarative runtime request body, query, and param validation |
+| Joi | Schema Validation | Declarative runtime request body, query, param, and environment variable validation |
 | Cors | Middleware | Cross-origin resource sharing configuration for web client |
 
 ## Layered Architecture Pattern
@@ -25,7 +25,7 @@ The codebase strictly follows the **Route → Controller → Service → Reposit
 - **Controllers (`src/controllers/`)**: Parse HTTP requests (`req.body`, `req.user`, `req.params`), invoke services, and return standardized response envelopes.
 - **Services (`src/services/`)**: Implement business logic, orchestration, validation rules, token generation, and error handling.
 - **Repositories (`src/repositories/`)**: Abstract database persistence using Prisma Client (`prisma.*`).
-- **Validations (`src/validations/`)**: Dedicated Zod schemas for request validation.
+- **Validations (`src/validations/`)**: Dedicated Joi schemas for request validation.
 
 ## Project Structure
 
@@ -81,8 +81,9 @@ The codebase strictly follows the **Route → Controller → Service → Reposit
 | `UPLOAD_DIR` | Optional | Path to circular storage folder | `./uploads/circulars` |
 | `MAX_FILE_SIZE_MB` | Optional | Maximum allowed circular file size | `25` |
 | `CORS_ORIGIN` | Optional | Allowed frontend origins (comma-separated) | `http://localhost:3000,http://localhost:8081` |
-| `SUPER_ADMIN_INITIAL_USERNAME` | Optional | Seed username for first-time super admin | `superadmin` |
-| `SUPER_ADMIN_INITIAL_MOBILE`   | Optional | Seed mobile for first-time super admin | `09120000000` |
-| `SUPER_ADMIN_INITIAL_PASSWORD` | Optional | Seed password for first-time super admin | `Admin@123456` |
+| `SUPER_ADMIN_INITIAL_USERNAME` | **Yes** | Seed username for first-time super admin | `superadmin` |
+| `SUPER_ADMIN_INITIAL_MOBILE`   | **Yes** | Seed mobile for first-time super admin | `09120000000` |
+| `SUPER_ADMIN_INITIAL_EMAIL`    | **Yes** | Seed email for first-time super admin | `superadmin@university.ac.ir` |
+| `SUPER_ADMIN_INITIAL_PASSWORD` | **Yes** | Seed password for first-time super admin | `Admin@123456` |
 
 > `.env` is strictly gitignored. All developers must maintain `.env.example` with current configuration variables.

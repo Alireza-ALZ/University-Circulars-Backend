@@ -32,7 +32,7 @@ These rules apply to every backend change, pull request, and development session
    - An endpoint without Swagger coverage is considered incomplete.
 
 7. **The Server is the Single Authority:**
-   - Client-side validation is purely for user experience. The server must validate every payload, query, and parameter using schema validation (Zod).
+   - Client-side validation is purely for user experience. The server must validate every payload, query, and parameter using schema validation (Joi).
    - Never trust input from the client (body, headers, or filenames).
 
 8. **Public Access vs Protected Routes:**
@@ -51,6 +51,7 @@ These rules apply to every backend change, pull request, and development session
 
 10. **Password Security:**
     - Passwords must be hashed using `bcrypt` (work factor ≥ 10). Plaintext passwords must never be logged, cached, or returned in any response.
+    - Password complexity is strictly enforced: must be 6-100 characters, must contain English letters, numbers, and special characters, and cannot contain Persian letters.
     - Login errors must return generic messages ("Invalid credentials") to prevent user enumeration.
 
 11. **File Upload & Storage Security:**
@@ -64,7 +65,7 @@ These rules apply to every backend change, pull request, and development session
       - **Controllers:** parse HTTP requests and return standard response envelopes. No direct DB queries or business logic.
       - **Services:** business logic, validations, hashing, token signing.
       - **Repositories:** pure database access using Prisma Client (`prisma.*`).
-      - **Validations:** dedicated Zod schemas in `src/validations/`.
+      - **Validations:** dedicated Joi schemas in `src/validations/`.
     - Asynchronous operations must use `async`/`await` with proper `try/catch` or express async error wrappers. No unhandled promise rejections.
 
 13. **Environment & Secrets:**

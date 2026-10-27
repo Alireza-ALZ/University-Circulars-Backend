@@ -10,6 +10,12 @@ Append-only. One entry per finished feature, newest at the top. Format:
 
 ---
 
+## 2026-10-26 — Refactoring (Joi Validation & Strict Super Admin Env)
+- Migrated schema validation from `zod` to `joi` across request body validation and environment variable parsing.
+- Enforced strict password complexity rules: passwords must be 6-100 characters and contain English letters, numbers, and special characters, while strictly disallowing Persian letters.
+- Made all `SUPER_ADMIN` environment variables (`SUPER_ADMIN_INITIAL_USERNAME`, `SUPER_ADMIN_INITIAL_MOBILE`, `SUPER_ADMIN_INITIAL_EMAIL`, `SUPER_ADMIN_INITIAL_PASSWORD`) strictly required, terminating the server on startup if any is missing or empty.
+- Updated all test suites, fixtures, and documentation with 100% test pass rate (183 passing tests).
+
 ## 2026-10-23 — Testing Suite (Unit & Integration Tests for Authentication)
 - Configured Jest with native ES Modules support, custom setup/teardown, and dedicated MySQL test database synchronization.
 - Implemented comprehensive Unit Tests covering validations (Zod schemas), utilities (bcrypt, JWT, unified response), services, controllers, and middlewares (auth, RBAC, validate, error handling) with 133 tests.
