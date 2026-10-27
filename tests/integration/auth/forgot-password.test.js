@@ -22,7 +22,7 @@ afterAll(async () => {
 });
 
 describe("POST /api/v1/auth/forgot-password", () => {
-  const recoveredPassword = "recoveredPassword123";
+  const recoveredPassword = "Recovered@123";
 
   // ── Happy path ──────────────────────────────────────────────
 
