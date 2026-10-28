@@ -3,3 +3,5 @@ uploads
 coverage
 package-lock.json
 .env*
+docs
+*.md
