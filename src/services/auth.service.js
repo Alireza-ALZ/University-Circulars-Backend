@@ -23,12 +23,20 @@ class AuthService {
 
     const existingMobile = await userRepository.findByMobile(mobile);
     if (existingMobile) {
-      throw new AuthError("Mobile number is already registered", 409, "MOBILE_TAKEN");
+      throw new AuthError(
+        "Mobile number is already registered",
+        409,
+        "MOBILE_TAKEN",
+      );
     }
 
     const existingEmail = await userRepository.findByEmail(email);
     if (existingEmail) {
-      throw new AuthError("Email address is already registered", 409, "EMAIL_TAKEN");
+      throw new AuthError(
+        "Email address is already registered",
+        409,
+        "EMAIL_TAKEN",
+      );
     }
 
     const passwordHash = await hashPassword(password);
@@ -60,7 +68,11 @@ class AuthService {
     }
 
     if (!user.isActive) {
-      throw new AuthError("User account has been deactivated", 403, "ACCOUNT_DEACTIVATED");
+      throw new AuthError(
+        "User account has been deactivated",
+        403,
+        "ACCOUNT_DEACTIVATED",
+      );
     }
 
     const isMatch = await comparePassword(password, user.passwordHash);
@@ -99,7 +111,11 @@ class AuthService {
 
     const isMatch = await comparePassword(currentPassword, user.passwordHash);
     if (!isMatch) {
-      throw new AuthError("Current password is incorrect", 400, "INCORRECT_PASSWORD");
+      throw new AuthError(
+        "Current password is incorrect",
+        400,
+        "INCORRECT_PASSWORD",
+      );
     }
 
     const newPasswordHash = await hashPassword(newPassword);
@@ -111,7 +127,11 @@ class AuthService {
   async forgotPassword({ identifier, newPassword }) {
     const user = await userRepository.findByIdentifier(identifier);
     if (!user) {
-      throw new AuthError("No user found with the provided username or mobile number", 404, "USER_NOT_FOUND");
+      throw new AuthError(
+        "No user found with the provided username or mobile number",
+        404,
+        "USER_NOT_FOUND",
+      );
     }
 
     const newPasswordHash = await hashPassword(newPassword);
@@ -133,7 +153,8 @@ class AuthService {
     if (!superAdmin) {
       const username = env.SUPER_ADMIN_INITIAL_USERNAME;
       const mobile = env.SUPER_ADMIN_INITIAL_MOBILE;
-      const email = env.SUPER_ADMIN_INITIAL_EMAIL || "superadmin@university.ac.ir";
+      const email =
+        env.SUPER_ADMIN_INITIAL_EMAIL || "superadmin@university.ac.ir";
       const password = env.SUPER_ADMIN_INITIAL_PASSWORD;
 
       const existing = await userRepository.findByIdentifier(username);

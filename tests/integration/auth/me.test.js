@@ -9,7 +9,11 @@ const { default: app } = await import("../../../src/app.js");
 import { prismaTest } from "../../helpers/prisma-test.js";
 import { cleanDatabase } from "../../helpers/db-cleanup.js";
 import { validUser } from "../../helpers/fixtures.js";
-import { getAuthToken, authHeader, expectEnvelope } from "../../helpers/auth-helpers.js";
+import {
+  getAuthToken,
+  authHeader,
+  expectEnvelope,
+} from "../../helpers/auth-helpers.js";
 
 beforeEach(async () => {
   await cleanDatabase();
@@ -51,9 +55,7 @@ describe("GET /api/v1/auth/me", () => {
   // ── Authentication errors (401) ─────────────────────────────
 
   test("returns 401 when Authorization header is missing", async () => {
-    const res = await request(app)
-      .get("/api/v1/auth/me")
-      .expect(401);
+    const res = await request(app).get("/api/v1/auth/me").expect(401);
 
     expectEnvelope(res.body, { success: false, statusCode: 401 });
     expect(res.body.error.code).toBe("UNAUTHORIZED");
