@@ -65,22 +65,24 @@ export const authenticateToken = async (req, res, next) => {
  * @param {string[]} allowedRoles - List of allowed roles (e.g. ['ADMIN', 'SUPER_ADMIN'])
  * @returns {import('express').RequestHandler}
  */
-export const requireRole = (allowedRoles = []) => (req, res, next) => {
-  if (!req.user) {
-    return errorResponse(res, {
-      statusCode: 401,
-      message: "Authentication required",
-      errorCode: "UNAUTHORIZED",
-    });
-  }
+export const requireRole =
+  (allowedRoles = []) =>
+  (req, res, next) => {
+    if (!req.user) {
+      return errorResponse(res, {
+        statusCode: 401,
+        message: "Authentication required",
+        errorCode: "UNAUTHORIZED",
+      });
+    }
 
-  if (!allowedRoles.includes(req.user.role)) {
-    return errorResponse(res, {
-      statusCode: 403,
-      message: "You do not have permission to access this resource",
-      errorCode: "FORBIDDEN",
-    });
-  }
+    if (!allowedRoles.includes(req.user.role)) {
+      return errorResponse(res, {
+        statusCode: 403,
+        message: "You do not have permission to access this resource",
+        errorCode: "FORBIDDEN",
+      });
+    }
 
-  next();
-};
+    next();
+  };

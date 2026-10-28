@@ -1,3 +1,7 @@
+## [1.1.3]
+### refactor
+- Seperate `swagger` configs from router codes. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/7)
+- Add `prettier` package & config files for it. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/7)
 ## [1.1.2]
 ### refactor
 - Use `Joi` instead of `zod` package for schema validation. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/6)

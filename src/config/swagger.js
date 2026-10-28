@@ -69,7 +69,7 @@ const swaggerOptions = {
       },
     },
   },
-  apis: ["./src/routes/*.js", "./src/controllers/*.js"],
+  apis: ["./src/swagger/*.js"],
 };
 
 export const swaggerSpec = swaggerJSDoc(swaggerOptions);
