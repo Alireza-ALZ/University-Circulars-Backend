@@ -1,6 +1,6 @@
 {
   "name": "university-circular-backend",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "Backend API for University Circular Management & Q&A System",
   "type": "module",
   "main": "src/server.js",
