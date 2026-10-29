@@ -38,16 +38,19 @@ The codebase strictly follows the **Route → Controller → Service → Reposit
 │   │   ├── env.js
 │   │   ├── prisma.js
 │   │   └── swagger.js
-│   ├── controllers/          # HTTP request handlers
+│   ├── controllers/          # HTTP request handlers (class-based)
 │   ├── services/             # Core business logic
 │   ├── repositories/         # Database persistence layer (Prisma queries)
-│   ├── validations/          # Zod validation schemas
+│   ├── validations/          # Joi validation schemas
 │   ├── middlewares/          # Auth, RBAC, error handling, validation, multer
-│   ├── routes/               # Express route definitions with Swagger annotations
+│   ├── routes/               # Clean Express route definitions
+│   ├── swagger/              # Decoupled OpenAPI / Swagger JSDoc specifications
 │   ├── utils/                # Response helpers, hash and token utilities
 │   ├── app.js                # Express app setup and middleware registration
 │   └── server.js             # Server entry point and database bootstrap
 ├── uploads/                  # Local storage directory for uploaded circular files
+├── .prettierrc               # Prettier code formatting configuration
+├── .prettierignore           # Prettier ignore file
 ├── package.json
 ├── .env.example
 └── CLAUDE.md
@@ -60,6 +63,8 @@ The codebase strictly follows the **Route → Controller → Service → Reposit
 | Install dependencies | `npm install` | Installs all required packages |
 | Run dev server | `npm run dev` | Starts server with hot-reload via `nodemon` |
 | Start production | `npm start` | Runs server directly via `node src/server.js` |
+| Format code | `npm run format` | Formats all source and test files using Prettier |
+| Check formatting | `npm run format:check` | Checks code formatting against Prettier config |
 | Sync DB schema | `npx prisma db push` | Pushes Prisma schema changes to MySQL and generates client |
 | Prisma Studio | `npx prisma studio` | Interactive web GUI to browse and edit database tables |
 | Generate Prisma | `npx prisma generate` | Regenerates Prisma Client |

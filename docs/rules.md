@@ -26,8 +26,9 @@ These rules apply to every backend change, pull request, and development session
    ```
    No raw strings, bare arrays, or uncontrolled third-party exception dumps may be returned directly to the client.
 
-6. **Swagger Documentation is Mandatory:**
+6. **Swagger Documentation is Mandatory & Decoupled:**
    - Every single endpoint must be documented in Swagger (`/api/docs`).
+   - Swagger JSDoc annotations are decoupled from Express route files and placed in dedicated files inside `src/swagger/` (e.g. `auth.swagger.js`, `health.swagger.js`).
    - Swagger must describe route paths, HTTP methods, required query parameters, request body schemas, authentication requirements, and sample response envelopes for both success and error cases.
    - An endpoint without Swagger coverage is considered incomplete.
 
@@ -62,10 +63,12 @@ These rules apply to every backend change, pull request, and development session
 
 12. **Clean, Idiomatic JavaScript & Layered Architecture:**
     - The backend follows a strict **Route → Controller → Service → Repository** pattern:
+      - **Routes:** clean route definitions with attached middlewares and controller delegation (Swagger annotations are kept in `src/swagger/`).
       - **Controllers:** parse HTTP requests and return standard response envelopes. No direct DB queries or business logic.
       - **Services:** business logic, validations, hashing, token signing.
       - **Repositories:** pure database access using Prisma Client (`prisma.*`).
       - **Validations:** dedicated Joi schemas in `src/validations/`.
+      - **Swagger:** dedicated OpenAPI definitions in `src/swagger/`.
     - Asynchronous operations must use `async`/`await` with proper `try/catch` or express async error wrappers. No unhandled promise rejections.
 
 13. **Environment & Secrets:**

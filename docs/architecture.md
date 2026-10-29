@@ -59,15 +59,19 @@ The system is a unified monolithic REST API designed to serve both the Next.js w
 │   │   ├── env.js            # Validated environment configuration
 │   │   ├── prisma.js         # PrismaClient singleton & connectivity check
 │   │   └── swagger.js        # Swagger JSDoc / OpenAPI setup
-│   ├── controllers/          # HTTP controllers (request parsing, response dispatch)
+│   ├── controllers/          # HTTP controllers (request parsing, response dispatch, class-based)
 │   ├── services/             # Core business logic and service orchestration
 │   ├── repositories/         # Database persistence layer using Prisma queries
-│   ├── validations/          # Zod validation schemas
+│   ├── validations/          # Joi validation schemas
 │   ├── middlewares/          # Auth, RBAC, error handling, validation, multer
-│   ├── routes/               # Express route definitions with Swagger annotations
+│   ├── routes/               # Clean Express route definitions
+│   ├── swagger/              # Decoupled OpenAPI / Swagger JSDoc specifications
 │   ├── utils/                # Response helpers, hash & token utilities
 │   ├── app.js                # Express app setup and middleware registration
 │   └── server.js             # Server listener & database bootstrap
+├── uploads/                  # Uploaded circular files (gitignored except .gitkeep)
+├── .prettierrc               # Prettier code formatting configuration
+├── .prettierignore           # Prettier ignore file
 ├── package.json
 ├── .env.example
 └── CLAUDE.md

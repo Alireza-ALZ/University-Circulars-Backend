@@ -10,6 +10,11 @@ Append-only. One entry per finished feature, newest at the top. Format:
 
 ---
 
+## 2026-10-29 — Refactoring (Swagger Decoupling & Prettier Configuration)
+- Decoupled OpenAPI / Swagger JSDoc documentation from Express route files into dedicated files in `src/swagger/` (`auth.swagger.js`, `health.swagger.js`) and updated `src/config/swagger.js`.
+- Configured Prettier with `.prettierrc` and `.prettierignore` in the project root, and added npm scripts `"format"` and `"format:check"`.
+- Cleaned Express route files (`src/routes/auth.routes.js`, `src/routes/health.routes.js`) to focus purely on routing, middlewares, and controller delegation.
+
 ## 2026-10-26 — Refactoring (Joi Validation & Strict Super Admin Env)
 - Migrated schema validation from `zod` to `joi` across request body validation and environment variable parsing.
 - Enforced strict password complexity rules: passwords must be 6-100 characters and contain English letters, numbers, and special characters, while strictly disallowing Persian letters.
