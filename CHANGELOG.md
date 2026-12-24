@@ -1,3 +1,6 @@
+## [1.1.4]
+### docs
+- Update documents of project based on new requirements. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/10)
 ## [1.1.3]
 ### refactor
 - Seperate `swagger` configs from router codes. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/7)
