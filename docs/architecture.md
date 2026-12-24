@@ -372,7 +372,7 @@ Base URL: `/api/v1`
 | `GET` | `/admin/users` | `SUPER_ADMIN` | `?role=&isActive=&q=` | List all accounts across all roles (`null`, `USER`, `ADMIN`, `SUPER_ADMIN`) |
 | `POST` | `/admin/users` | `SUPER_ADMIN` | `{ username, mobile, email, firstName, lastName, password, permissions? }` | Provision a new `ADMIN` account with granular permissions |
 | `PATCH` | `/admin/users/:id/role` | `SUPER_ADMIN` | `{ role: "USER" \| "ADMIN" \| "SUPER_ADMIN" \| null }` | Promote, demote, or clear any account's base role |
-| `PATCH` | `/admin/users/:id/permissions` | `SUPER_ADMIN` | `{ permissions: { ... } }` | Grant or revoke granular `ADMIN` permissions (e.g. `CAN_MANAGE_SUBGROUPS`, `CAN_ASSIGN_USER_ROLES`, `CAN_MANAGE_CATEGORIES`, `CAN_MANAGE_CIRCULARS`, `CAN_REPLY_TICKETS`) |
+| `PATCH` | `/admin/users/:id/permissions` | `SUPER_ADMIN` | `{ permissions: { ... } }` | Grant or revoke granular `ADMIN` permissions (e.g. `CAN_MANAGE_SUBGROUPS`, `CAN_ASSIGN_USER_ROLES`, `CAN_MANAGE_CATEGORIES`, `CAN_MANAGE_CIRCULARS`, `CAN_DELETE_CIRCULARS`, `CAN_REPLY_TICKETS`) |
 | `PATCH` | `/admin/users/:id/status` | `SUPER_ADMIN` | `{ isActive: boolean }` | Activate or deactivate any account |
 
 ---
