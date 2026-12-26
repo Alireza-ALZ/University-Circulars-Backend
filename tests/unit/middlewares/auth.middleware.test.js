@@ -40,6 +40,7 @@ describe("authenticateToken", () => {
     firstName: "علیرضا",
     lastName: "علیزاده",
     role: "USER",
+    subgroups: [],
     permissions: null,
     isActive: true,
     createdAt: new Date(),
@@ -82,6 +83,45 @@ describe("authenticateToken", () => {
       username: "test_user",
       mobile: "09123456789",
       role: "USER",
+      subgroups: [],
+      permissions: null,
+      isActive: true,
+    });
+  });
+
+  test("allows role=null (pending) user and attaches subgroups on req.user", async () => {
+    const subgroups = [
+      {
+        id: 10,
+        name: "Engineering",
+        slug: "engineering",
+        canViewAllCategories: false,
+        isActive: true,
+      },
+    ];
+    mockVerifyToken.mockReturnValue({ id: 2 });
+    mockFindById.mockResolvedValue({
+      ...activeUser,
+      id: 2,
+      role: null,
+      subgroups,
+    });
+
+    const req = mockRequest({
+      headers: { authorization: "Bearer valid-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await authenticateToken(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(req.user).toEqual({
+      id: 2,
+      username: "test_user",
+      mobile: "09123456789",
+      role: null,
+      subgroups,
       permissions: null,
       isActive: true,
     });
@@ -189,6 +229,32 @@ describe("requireRole", () => {
     requireRole(["ADMIN", "SUPER_ADMIN"])(req, res, next);
 
     expect(next).toHaveBeenCalled();
+  });
+
+  test("returns 403 ROLE_PENDING_ASSIGNMENT when req.user.role is null", () => {
+    const req = mockRequest({ user: { id: 1, role: null } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requireRole(["USER", "ADMIN"])(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    const body = res.json.mock.calls[0][0];
+    expect(body.error.code).toBe("ROLE_PENDING_ASSIGNMENT");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 403 ROLE_PENDING_ASSIGNMENT when req.user.role is undefined", () => {
+    const req = mockRequest({ user: { id: 1 } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requireRole(["USER"])(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    const body = res.json.mock.calls[0][0];
+    expect(body.error.code).toBe("ROLE_PENDING_ASSIGNMENT");
+    expect(next).not.toHaveBeenCalled();
   });
 
   test("returns 403 when user role is NOT in allowedRoles", () => {

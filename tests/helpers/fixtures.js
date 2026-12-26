@@ -28,7 +28,8 @@ export const mockDbUser = {
   firstName: "علیرضا",
   lastName: "علیزاده",
   passwordHash: "$2b$10$hashedpasswordexamplehere1234567890abcdef",
-  role: "USER",
+  role: null,
+  subgroups: [],
   permissions: null,
   isActive: true,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -42,9 +43,25 @@ export const mockCreatedUser = {
   email: "test@university.ac.ir",
   firstName: "علیرضا",
   lastName: "علیزاده",
-  role: "USER",
+  role: null,
+  subgroups: [],
+  permissions: null,
   isActive: true,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
+};
+
+export const mockAssignedUser = {
+  ...mockDbUser,
+  role: "USER",
+  subgroups: [
+    {
+      id: 1,
+      name: "Computer Engineering",
+      slug: "computer-engineering",
+      canViewAllCategories: false,
+      isActive: true,
+    },
+  ],
 };
 
 export const mockDeactivatedUser = {

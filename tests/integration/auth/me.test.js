@@ -45,11 +45,51 @@ describe("GET /api/v1/auth/me", () => {
     expect(profile.email).toBe(validUser.email);
     expect(profile.firstName).toBe(validUser.firstName);
     expect(profile.lastName).toBe(validUser.lastName);
-    expect(profile.role).toBe("USER");
+    expect(profile.role).toBeNull();
+    expect(profile.subgroups).toEqual([]);
+    expect(profile.permissions).toBeNull();
     expect(profile.isActive).toBe(true);
     expect(profile).toHaveProperty("createdAt");
     expect(profile).toHaveProperty("updatedAt");
     expect(profile).not.toHaveProperty("passwordHash");
+  });
+
+  test("returns active assigned subgroups for authenticated user", async () => {
+    const token = await getAuthToken(app, validUser);
+
+    const user = await prismaTest.user.findUnique({
+      where: { username: validUser.username },
+    });
+    const activeSubgroup = await prismaTest.userSubgroup.create({
+      data: {
+        name: "Computer Science",
+        slug: "computer-science",
+        canViewAllCategories: false,
+        isActive: true,
+      },
+    });
+    await prismaTest.userSubgroupAssignment.create({
+      data: {
+        userId: user.id,
+        subgroupId: activeSubgroup.id,
+      },
+    });
+
+    const res = await request(app)
+      .get("/api/v1/auth/me")
+      .set(authHeader(token))
+      .expect(200);
+
+    expectEnvelope(res.body, { success: true, statusCode: 200 });
+    expect(res.body.data.subgroups).toEqual([
+      {
+        id: activeSubgroup.id,
+        name: "Computer Science",
+        slug: "computer-science",
+        canViewAllCategories: false,
+        isActive: true,
+      },
+    ]);
   });
 
   // ── Authentication errors (401) ─────────────────────────────
