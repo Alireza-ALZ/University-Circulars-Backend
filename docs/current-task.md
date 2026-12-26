@@ -1,46 +1,39 @@
 # current-task — The Single Active Task
 
-**Task:** Schema Migration & F1 Pending-Role Auth Update  
+**Task:** F2 — Categories Management  
 **Status:** not started  
-**Spec:** see `docs/features.md` → F1 (Pending-Role Update Spec) & F2/F3 schema foundations. Review `docs/stack.md`, `docs/rules.md`, and `docs/architecture.md` before implementation.
+**Spec:** see `docs/features.md` → F2. Review `docs/stack.md`, `docs/rules.md`, and `docs/architecture.md` before implementation.
 
 ---
 
 ## Scope
 
-- **Prisma Schema & Migration (`prisma/schema.prisma`):**
-  - Update `User.role` from `Role @default(USER)` to nullable `Role?` (no default value).
-  - Add `UserSubgroup` model (`id`, `name` unique, `slug` unique, `description` optional Text, `parentId` optional self-relation for subgroup hierarchy, `canViewAllCategories` Boolean `@default(false)`, `isActive` Boolean `@default(true)`, `createdAt`, `updatedAt`).
-  - Add `UserSubgroupAssignment` M:N join table between `User` and `UserSubgroup` (`userId`, `subgroupId`, `assignedAt`) with cascade deletes.
-  - Add `isPublic Boolean @default(false) @map("is_public")` to `Category`.
-  - Add `SubgroupCategoryAccess` M:N join table between `UserSubgroup` and `Category` (`subgroupId`, `categoryId`, `createdAt`) with cascade deletes.
-  - Generate and apply Prisma migration (`npx prisma migrate dev`) and regenerate Prisma Client (`npx prisma generate`), keeping the test database synchronized.
-- **Repository Layer (`src/repositories/user.repository.js`):**
-  - Update `create()` so `role` defaults to `null` when omitted (explicit `role` remains supported for `seedInitialSuperAdmin` and future admin provisioning).
-  - Update `findById()` and `findByIdentifier()` (or profile selection helpers) to include the user's active assigned subgroups via `UserSubgroupAssignment` → `UserSubgroup` (`id`, `name`, `slug`, `canViewAllCategories`, `isActive`).
-- **Service Layer (`src/services/auth.service.js`):**
-  - Update `register()` to create users with `role: null` (instead of `"USER"`), sign JWT with `role: null`, and return `{ token, user }` containing `role: null` and `subgroups: []`.
-  - Ensure `login()` and `getProfile()` (`GET /api/v1/auth/me`) work seamlessly for `role: null` users and return `role`, `subgroups`, and `permissions`.
-  - Keep `seedInitialSuperAdmin()` creating `SUPER_ADMIN` with `role: "SUPER_ADMIN"`.
-- **Middleware Layer (`src/middlewares/auth.middleware.js`):**
-  - Update `authenticateToken` to attach `role`, `subgroups`, and `permissions` on `req.user` (allowing `role: null` users through authentication for `/auth/me` and `/auth/reset-password`).
-  - Update `requireRole(allowedRoles)` to explicitly reject users with `req.user.role === null` using `403 Forbidden` and error code `ROLE_PENDING_ASSIGNMENT` (distinct from `403 FORBIDDEN` for an assigned role not in `allowedRoles`).
-- **Swagger Documentation (`src/swagger/auth.swagger.js`):**
-  - Update OpenAPI schemas and endpoint descriptions for `/auth/register`, `/auth/login`, and `/auth/me` to reflect nullable `role` (`null | "USER" | "ADMIN" | "SUPER_ADMIN"`), `subgroups` array, `permissions`, and `403 ROLE_PENDING_ASSIGNMENT` behavior.
+- **Repository Layer (`src/repositories/category.repository.js`):**
+  - List categories with visibility filtering (`isPublic: true` only vs `isPublic: true` + `categoryIds` vs all) and associated circular counts.
+  - Find category by `id` and by `slug` / `name`.
+  - Create category (`name`, `slug`, `description?`, `isPublic`).
+  - Update category metadata and `isPublic` flag.
+  - Delete category (with safety check preventing deletion if circulars are attached).
+- **Validation Layer (`src/validations/category.validation.js`):**
+  - Joi schemas for create/update category payloads (`name`, `slug`, `description`, `isPublic`) and `:id` route params.
+- **Service & Controller Layers (`src/services/category.service.js`, `src/controllers/category.controller.js`):**
+  - `GET /api/v1/categories` (Optional auth, visibility-scoped: guests/`role: null` see `isPublic: true`; `USER` sees `isPublic: true` + subgroup-authorized categories or all if `canViewAllCategories`; `ADMIN`/`SUPER_ADMIN` see all).
+  - `POST /api/v1/categories` (`ADMIN` with `CAN_MANAGE_CATEGORIES`, or `SUPER_ADMIN`).
+  - `PUT /api/v1/categories/:id` (`ADMIN` with `CAN_MANAGE_CATEGORIES`, or `SUPER_ADMIN`).
+  - `DELETE /api/v1/categories/:id` (`ADMIN` with `CAN_MANAGE_CATEGORIES`, or `SUPER_ADMIN`).
+- **Routes & Swagger (`src/routes/category.routes.js`, `src/routes/index.js`, `src/swagger/category.swagger.js`):**
+  - Register `/api/v1/categories` routes and decouple OpenAPI 3.0 documentation into `src/swagger/category.swagger.js`.
+- **Middleware (`src/middlewares/auth.middleware.js`):**
+  - Add `optionalAuth` (attaches `req.user` if valid Bearer token is present; proceeds with `req.user = null` otherwise) and `requirePermission(permission)` (fail-closed check for `ADMIN` `permissions` flags; `SUPER_ADMIN` passes unconditionally).
 - **Unit & Integration Tests (`tests/`):**
-  - Update `tests/helpers/` (`fixtures.js`, `mock-builders.js`, `auth-helpers.js`) and F1 unit/integration test suites (`tests/unit/` and `tests/integration/auth/`) to expect `role: null` and `subgroups: []` on registration.
-  - Add unit and integration test coverage verifying:
-    - `POST /api/v1/auth/register` creates a user with `role: null` and `subgroups: []`.
-    - `POST /api/v1/auth/login` and `GET /api/v1/auth/me` succeed (`200 OK`) for `role: null` users.
-    - `requireRole(...)` rejects `role: null` users with `403` and `error.code === "ROLE_PENDING_ASSIGNMENT"`.
+  - Full unit & integration test coverage for category repository, service, controller, validations, and visibility-scoped endpoints.
 
 ---
 
 ## Out of Scope
 
-- Categories CRUD endpoints and public/subgroup-scoped `GET /api/v1/categories` (belongs to F2).
-- Subgroup CRUD, category access assignment, pending user listing/assignment endpoints, `src/policies/access.policy.js`, and `requirePermission` middleware (belongs to F3).
-- Circulars CRUD & file uploads (belongs to F4).
+- Dynamic user subgroups CRUD, subgroup-to-category mapping endpoints, pending user listing/role assignment, and `src/policies/access.policy.js` full module (belongs to F3; basic category visibility helper may be placed cleanly so F3 extends it).
+- Circulars CRUD & PDF file uploads (belongs to F4).
 - Circulars browsing, search & download (belongs to F5).
 - Ticketing and Q&A (belongs to F6).
 - Super Admin admin/permission governance endpoints (belongs to F7).
@@ -49,13 +42,12 @@
 
 ## Verification Checklist
 
-- [ ] `prisma/schema.prisma` contains nullable `User.role`, `UserSubgroup` (with optional `parentId` and `canViewAllCategories`), `UserSubgroupAssignment`, `Category.isPublic`, and `SubgroupCategoryAccess`.
-- [ ] Prisma migration runs cleanly on both development and test MySQL databases.
-- [ ] `POST /api/v1/auth/register` persists `role: null` and returns `201 Created` with `user.role === null` and `user.subgroups` (`[]`).
-- [ ] `POST /api/v1/auth/login` and `GET /api/v1/auth/me` return `200 OK` for `role: null` users with `role`, `subgroups`, and `permissions`.
-- [ ] `requireRole(...)` returns `403 Forbidden` with `error.code === "ROLE_PENDING_ASSIGNMENT"` when `req.user.role === null`.
-- [ ] `src/swagger/auth.swagger.js` accurately documents the updated auth responses and pending-role behavior at `/api/docs`.
-- [ ] All unit and integration tests (`npm test`) pass with 100% pass rate and `npm run format:check` passes cleanly.
+- [ ] `GET /api/v1/categories` returns only `isPublic: true` categories for unauthenticated guests and `role: null` users.
+- [ ] `GET /api/v1/categories` returns `isPublic: true` + subgroup-authorized categories for `USER` (or all when `canViewAllCategories = true`), and all categories for `ADMIN` / `SUPER_ADMIN`.
+- [ ] `POST`, `PUT`, `DELETE /api/v1/categories` require `ADMIN` (with `CAN_MANAGE_CATEGORIES`) or `SUPER_ADMIN`; `role: null`, `USER`, and revoked-permission `ADMIN` receive `403`.
+- [ ] Deleting a category with attached circulars is rejected safely.
+- [ ] All routes are documented in `src/swagger/category.swagger.js` and visible at `/api/docs`.
+- [ ] `npm test` and `npm run format:check` pass cleanly.
 
 ---
 
@@ -63,4 +55,4 @@
 
 1. Verify all checklist items and run `npm test` and `npm run format:check`.
 2. Append entry to `docs/done.md`.
-3. Load `F2 — Categories Management` into `docs/current-task.md`.
+3. Load `F3 — Dynamic Subgroups, Category Access & User Role Assignment` into `docs/current-task.md`.
