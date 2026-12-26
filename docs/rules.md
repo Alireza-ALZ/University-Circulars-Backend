@@ -37,14 +37,18 @@ These rules apply to every backend change, pull request, and development session
    - Never trust input from the client (body, headers, or filenames).
 
 8. **Public Access vs Protected Routes:**
-   - Public / Unauthenticated: Browsing, searching, filtering, reading circular details, and downloading attached files must work without a token.
-   - Protected / Authenticated: Submitting Q&A tickets, viewing personal ticket history, and all admin operations strictly require a valid JWT token.
+   - **Public / Unauthenticated:** Browsing, searching, filtering, reading circular details, and downloading attached files must work without a token, restricted strictly to circulars in public categories (`Category.isPublic = true`, default `false`).
+   - **Pending / Unassigned (`role: null`):** Newly registered users start with `role = null`. They may log in and call `GET /api/v1/auth/me` (so the frontend can display a pending-approval message), but must be blocked with `403` on protected circular, category-scoped, and Q&A/ticket endpoints until an admin assigns `USER` + subgroup(s).
+   - **Protected / Authenticated:**
+     - Assigned `USER` accounts can view/search/download circulars in categories assigned to their subgroup(s) (or all categories if any assigned subgroup has `canViewAllCategories = true`, plus public categories), and can submit Q&A tickets and view their personal ticket history.
+     - `ADMIN` and `SUPER_ADMIN` can access all categories and circulars; administrative operations strictly require a valid JWT token, an authorized role, and (for `ADMIN`) non-revoked granular permissions.
 
-9. **Role-Based Access Control (RBAC):**
-   - Three distinct authority tiers: `USER`, `ADMIN`, `SUPER_ADMIN`.
-   - `ADMIN` is permitted to manage circulars (Create, Edit, Delete), manage categories, mark circulars as favorite/pinned, and answer user tickets.
-   - `SUPER_ADMIN` holds all `ADMIN` permissions plus exclusive rights to manage admin accounts and configure admin permissions.
-   - Role checks must always be enforced at the middleware layer (`requireRole(['ADMIN', 'SUPER_ADMIN'])`).
+9. **Role-Based Access Control (RBAC) & Dynamic Subgroups:**
+   - Three base authority tiers stored as nullable `Role?` on `User`: `USER`, `ADMIN`, `SUPER_ADMIN` (newly registered users start with `role = null`).
+   - **Dynamic User Subgroups (M:N):** `USER` accounts can be assigned to one or multiple dynamic subgroups (e.g., academic/research/financial/admin/all-purpose staff, department heads, students; supporting optional hierarchy). All subgroups operate at the `USER` authority level and govern category visibility.
+   - **`ADMIN`:** Unless a specific permission is revoked by `SUPER_ADMIN` via `User.permissions`, `ADMIN` is permitted to manage circulars (Create, Edit, Delete), manage categories (including `isPublic`), mark circulars as favorite/pinned, answer user tickets, manage dynamic subgroups, configure subgroup-to-category visibility, and assign pending (`role: null`) users to `USER` + subgroup(s).
+   - **`SUPER_ADMIN`:** Holds all `ADMIN` permissions plus exclusive authority to create/manage `ADMIN` accounts, promote/demote roles to/from `ADMIN`, and grant/revoke granular `ADMIN` permissions.
+   - **Enforcement:** Role checks (`requireRole(...)`), granular admin permission checks (`requirePermission(...)`), and centralized visibility/access policies (`src/policies/`) must always be enforced on the server.
 
 ---
 
@@ -62,10 +66,11 @@ These rules apply to every backend change, pull request, and development session
     - Files must be served via controlled download endpoints or secure static routes.
 
 12. **Clean, Idiomatic JavaScript & Layered Architecture:**
-    - The backend follows a strict **Route → Controller → Service → Repository** pattern:
+    - The backend follows a strict **Route → Controller → Service → Repository** pattern with a centralized **Policy** layer (`src/policies/`):
       - **Routes:** clean route definitions with attached middlewares and controller delegation (Swagger annotations are kept in `src/swagger/`).
       - **Controllers:** parse HTTP requests and return standard response envelopes. No direct DB queries or business logic.
-      - **Services:** business logic, validations, hashing, token signing.
+      - **Services:** business logic, validations, hashing, token signing, and policy evaluation.
+      - **Policies (`src/policies/`):** centralized category visibility, subgroup scoping, and resource authorization rules (reused across circulars, downloads, categories, tickets, and future RAG/MCP).
       - **Repositories:** pure database access using Prisma Client (`prisma.*`).
       - **Validations:** dedicated Joi schemas in `src/validations/`.
       - **Swagger:** dedicated OpenAPI definitions in `src/swagger/`.

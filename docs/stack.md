@@ -20,10 +20,11 @@ Monolithic Node.js REST API with Express, modern JavaScript (ES Modules), Prisma
 
 ## Layered Architecture Pattern
 
-The codebase strictly follows the **Route → Controller → Service → Repository** pattern:
-- **Routes (`src/routes/`)**: Map HTTP routes, attach middleware (`validateBody`, `authenticateToken`, `requireRole`), and dispatch to controllers.
+The codebase strictly follows the **Route → Controller → Service → Repository** pattern, backed by a centralized **Policy Layer** (`src/policies/`):
+- **Routes (`src/routes/`)**: Map HTTP routes, attach middleware (`validateBody`, `authenticateToken`, `optionalAuth`, `requireRole`, `requirePermission`), and dispatch to controllers.
 - **Controllers (`src/controllers/`)**: Parse HTTP requests (`req.body`, `req.user`, `req.params`), invoke services, and return standardized response envelopes.
 - **Services (`src/services/`)**: Implement business logic, orchestration, validation rules, token generation, and error handling.
+- **Policies (`src/policies/`)**: Centralize visibility and authorization rules (e.g. `access.policy.js` for `Category.isPublic`, `UserSubgroup` / `SubgroupCategoryAccess` scoping, and circular/download/ticket/RAG/MCP access checks) so services never duplicate access logic.
 - **Repositories (`src/repositories/`)**: Abstract database persistence using Prisma Client (`prisma.*`).
 - **Validations (`src/validations/`)**: Dedicated Joi schemas for request validation.
 
@@ -40,9 +41,10 @@ The codebase strictly follows the **Route → Controller → Service → Reposit
 │   │   └── swagger.js
 │   ├── controllers/          # HTTP request handlers (class-based)
 │   ├── services/             # Core business logic
+│   ├── policies/             # Centralized visibility & authorization rules (access.policy.js)
 │   ├── repositories/         # Database persistence layer (Prisma queries)
 │   ├── validations/          # Joi validation schemas
-│   ├── middlewares/          # Auth, RBAC, error handling, validation, multer
+│   ├── middlewares/          # Auth, RBAC, granular permissions, error handling, validation, multer
 │   ├── routes/               # Clean Express route definitions
 │   ├── swagger/              # Decoupled OpenAPI / Swagger JSDoc specifications
 │   ├── utils/                # Response helpers, hash and token utilities
@@ -53,6 +55,7 @@ The codebase strictly follows the **Route → Controller → Service → Reposit
 ├── .prettierignore           # Prettier ignore file
 ├── package.json
 ├── .env.example
+├── AGENTS.md
 └── CLAUDE.md
 ```
 

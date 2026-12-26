@@ -35,12 +35,13 @@ This repository follows a strict **Documentation-Driven Development** process:
   ```
 - **Swagger Documentation:** Every route must be documented in Swagger OpenAPI 3.0 (`swagger-ui-express`). No endpoint is complete without Swagger metadata.
 - **Public vs Protected Access:**
-  - Visitors (unauthenticated) can search, filter, view details, and download circular documents.
-  - Submitting questions, creating tickets, and viewing personal ticket history requires authentication.
+  - Visitors (unauthenticated) can search, filter, view details, and download circular documents only in public categories (`isPublic = true`).
+  - Newly registered users start with `role: null` (pending admin assignment); they can log in and call `GET /api/v1/auth/me`, but require an assigned role (`USER` + subgroup(s)) for protected circular/ticket actions (`403` until assigned).
+  - Accessing non-public categories, submitting questions, creating tickets, and viewing personal ticket history requires authentication and an assigned role.
 - **Role-Based Access Control (RBAC):**
-  - `USER`: Students, professors, and university staff.
-  - `ADMIN`: Manage circulars (CRUD), upload PDFs, manage categories, mark circulars as featured/favorite, and reply to user tickets.
-  - `SUPER_ADMIN`: All Admin permissions plus admin account creation and permission management.
+  - `USER`: Students, professors, and university staff assigned to one or more dynamic subgroups (M:N), viewing `isPublic` + subgroup-authorized categories (or all categories when `canViewAllCategories = true`).
+  - `ADMIN`: Manage circulars (CRUD), upload PDFs, manage categories (including `isPublic`), mark circulars as featured/favorite, reply to user tickets, manage dynamic subgroups/category visibility, and assign pending users to `USER` + subgroup(s) (subject to granular permissions).
+  - `SUPER_ADMIN`: All Admin permissions plus exclusive management of `ADMIN` accounts and their granular permissions.
 - **Later Roadmap (Phase 2):**
   - AI-driven circular Q&A.
   - Retrieval-Augmented Generation (RAG) and Model Context Protocol (MCP) tool integration.
