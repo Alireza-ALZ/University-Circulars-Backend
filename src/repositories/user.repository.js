@@ -1,4 +1,26 @@
 import { prisma } from "../config/prisma.js";
+import { formatUser } from "../utils/user.util.js";
+
+const ACTIVE_SUBGROUP_SELECT = {
+  id: true,
+  name: true,
+  slug: true,
+  canViewAllCategories: true,
+  isActive: true,
+};
+
+const SUBGROUP_ASSIGNMENTS_INCLUDE = {
+  where: {
+    subgroup: {
+      isActive: true,
+    },
+  },
+  select: {
+    subgroup: {
+      select: ACTIVE_SUBGROUP_SELECT,
+    },
+  },
+};
 
 class UserRepository {
   /**
@@ -11,7 +33,7 @@ class UserRepository {
    * @param {string} data.firstName
    * @param {string} data.lastName
    * @param {string} data.passwordHash
-   * @param {string} [data.role='USER']
+   * @param {string|null} [data.role=null]
    * @returns {Promise<Object>} Created user
    */
   async create({
@@ -21,9 +43,9 @@ class UserRepository {
     firstName,
     lastName,
     passwordHash,
-    role = "USER",
+    role = null,
   }) {
-    return prisma.user.create({
+    const user = await prisma.user.create({
       data: {
         username,
         mobile,
@@ -41,10 +63,13 @@ class UserRepository {
         firstName: true,
         lastName: true,
         role: true,
+        permissions: true,
         isActive: true,
         createdAt: true,
       },
     });
+
+    return formatUser(user);
   }
 
   /**
@@ -54,7 +79,7 @@ class UserRepository {
    * @returns {Promise<Object|null>}
    */
   async findById(id) {
-    return prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id },
       select: {
         id: true,
@@ -68,8 +93,11 @@ class UserRepository {
         isActive: true,
         createdAt: true,
         updatedAt: true,
+        subgroupAssignments: SUBGROUP_ASSIGNMENTS_INCLUDE,
       },
     });
+
+    return formatUser(user);
   }
 
   /**
@@ -130,6 +158,9 @@ class UserRepository {
     return prisma.user.findFirst({
       where: {
         OR: [{ username: identifier }, { mobile: identifier }],
+      },
+      include: {
+        subgroupAssignments: SUBGROUP_ASSIGNMENTS_INCLUDE,
       },
     });
   }

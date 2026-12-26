@@ -45,7 +45,8 @@ export const authenticateToken = async (req, res, next) => {
       username: user.username,
       mobile: user.mobile,
       role: user.role,
-      permissions: user.permissions,
+      subgroups: user.subgroups || [],
+      permissions: user.permissions ?? null,
       isActive: user.isActive,
     };
 
@@ -73,6 +74,14 @@ export const requireRole =
         statusCode: 401,
         message: "Authentication required",
         errorCode: "UNAUTHORIZED",
+      });
+    }
+
+    if (req.user.role === null || req.user.role === undefined) {
+      return errorResponse(res, {
+        statusCode: 403,
+        message: "Your account role is pending admin assignment",
+        errorCode: "ROLE_PENDING_ASSIGNMENT",
       });
     }
 

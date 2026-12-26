@@ -7,10 +7,81 @@
 
 /**
  * @swagger
+ * components:
+ *   schemas:
+ *     UserSubgroupSummary:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: integer
+ *           example: 1
+ *         name:
+ *           type: string
+ *           example: "Computer Engineering"
+ *         slug:
+ *           type: string
+ *           example: "computer-engineering"
+ *         canViewAllCategories:
+ *           type: boolean
+ *           example: false
+ *         isActive:
+ *           type: boolean
+ *           example: true
+ *     UserProfile:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: integer
+ *           example: 1
+ *         username:
+ *           type: string
+ *           example: student_ali
+ *         mobile:
+ *           type: string
+ *           example: "09123456789"
+ *         email:
+ *           type: string
+ *           example: "alireza@university.ac.ir"
+ *         firstName:
+ *           type: string
+ *           example: "علیرضا"
+ *         lastName:
+ *           type: string
+ *           example: "علیزاده"
+ *         role:
+ *           type: string
+ *           nullable: true
+ *           enum:
+ *             - USER
+ *             - ADMIN
+ *             - SUPER_ADMIN
+ *           example: null
+ *           description: Assigned role (`USER`, `ADMIN`, `SUPER_ADMIN`), or `null` while pending admin assignment
+ *         isActive:
+ *           type: boolean
+ *           example: true
+ *         subgroups:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/UserSubgroupSummary'
+ *           example: []
+ *           description: Active subgroups assigned to the user (`[]` on registration)
+ *         permissions:
+ *           type: object
+ *           nullable: true
+ *           example: null
+ *           description: Granular admin permissions object (`null` for non-admin or pending accounts)
+ */
+
+/**
+ * @swagger
  * /auth/register:
  *   post:
  *     summary: Register a new user
- *     description: Create a new user account with username, mobile, email, Persian firstName, Persian lastName, and password. Returns a JWT token and user profile.
+ *     description: >
+ *       Create a new user account with username, mobile, email, Persian firstName, Persian lastName, and password.
+ *       Newly registered accounts start with `role: null` and `subgroups: []` (pending admin assignment).
+ *       Pending `role: null` users can log in and call `GET /auth/me`, while protected routes return `403 ROLE_PENDING_ASSIGNMENT` until a role is assigned.
  *     tags: [Authentication]
  *     requestBody:
  *       required: true
@@ -54,7 +125,7 @@
  *                 description: Password must be 6-100 characters, containing English letters, numbers, and special characters (no Persian letters)
  *     responses:
  *       201:
- *         description: User registered successfully
+ *         description: "User registered successfully with `role: null` and `subgroups: []`"
  *         content:
  *           application/json:
  *             schema:
@@ -69,32 +140,7 @@
  *                           type: string
  *                           example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
  *                         user:
- *                           type: object
- *                           properties:
- *                             id:
- *                               type: integer
- *                               example: 1
- *                             username:
- *                               type: string
- *                               example: student_ali
- *                             mobile:
- *                               type: string
- *                               example: "09123456789"
- *                             email:
- *                               type: string
- *                               example: "alireza@university.ac.ir"
- *                             firstName:
- *                               type: string
- *                               example: "علیرضا"
- *                             lastName:
- *                               type: string
- *                               example: "علیزاده"
- *                             role:
- *                               type: string
- *                               example: USER
- *                             isActive:
- *                               type: boolean
- *                               example: true
+ *                           $ref: '#/components/schemas/UserProfile'
  *       400:
  *         description: Validation error
  *         content:
@@ -114,7 +160,9 @@
  * /auth/login:
  *   post:
  *     summary: User login
- *     description: Authenticate using username OR mobile number along with password.
+ *     description: >
+ *       Authenticate using username OR mobile number along with password.
+ *       Pending users with `role: null` can log in and call `GET /auth/me`, while protected routes return `403 ROLE_PENDING_ASSIGNMENT` until an admin assigns a role.
  *     tags: [Authentication]
  *     requestBody:
  *       required: true
@@ -150,24 +198,7 @@
  *                         token:
  *                           type: string
  *                         user:
- *                           type: object
- *                           properties:
- *                             id:
- *                               type: integer
- *                             username:
- *                               type: string
- *                             mobile:
- *                               type: string
- *                             email:
- *                               type: string
- *                             firstName:
- *                               type: string
- *                             lastName:
- *                               type: string
- *                             role:
- *                               type: string
- *                             isActive:
- *                               type: boolean
+ *                           $ref: '#/components/schemas/UserProfile'
  *       401:
  *         description: Invalid credentials
  *         content:
@@ -271,7 +302,9 @@
  * /auth/me:
  *   get:
  *     summary: Get current authenticated user profile
- *     description: Returns the user object attached to the provided JWT Bearer token.
+ *     description: >
+ *       Returns the user profile attached to the provided JWT Bearer token, including `role` (`null` if pending assignment), active `subgroups`, and `permissions`.
+ *       Pending `role: null` users can call this endpoint, while protected routes requiring an assigned role return `403 ROLE_PENDING_ASSIGNMENT`.
  *     tags: [Authentication]
  *     security:
  *       - BearerAuth: []
@@ -286,24 +319,7 @@
  *                 - type: object
  *                   properties:
  *                     data:
- *                       type: object
- *                       properties:
- *                         id:
- *                           type: integer
- *                         username:
- *                           type: string
- *                         mobile:
- *                           type: string
- *                         email:
- *                           type: string
- *                         firstName:
- *                           type: string
- *                         lastName:
- *                           type: string
- *                         role:
- *                           type: string
- *                         isActive:
- *                           type: boolean
+ *                       $ref: '#/components/schemas/UserProfile'
  *       401:
  *         description: Missing or invalid token
  *         content:
