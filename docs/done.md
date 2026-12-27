@@ -10,6 +10,11 @@ Append-only. One entry per finished feature, newest at the top. Format:
 
 ---
 
+## 2026-12-27 — F2 Categories Management
+- Added `PERMISSIONS` constants (`src/constants/permissions.js`), `optionalAuth` (strict `401` on invalid/expired token) & fail-closed `requirePermission` (`src/middlewares/auth.middleware.js`), `validateParams` (`src/middlewares/validate.middleware.js`), and `accessPolicy.getCategoryVisibilityFilter` (`src/policies/access.policy.js`).
+- Implemented layered Categories module (`category.repository.js`, `category.validation.js`, `category.service.js`, `category.controller.js`, `category.routes.js`, mounted at `/api/v1/categories`) with `isPublic` visibility scoping, duplicate `name`/`slug` conflict guards, and `CATEGORY_HAS_CIRCULARS` delete protection.
+- Documented all category endpoints in `src/swagger/category.swagger.js` and added unit + integration tests (`20/20` suites, `269/269` tests passing).
+
 ## 2026-12-26 — Schema Migration & F1 Pending-Role Auth Update
 - Updated `prisma/schema.prisma` to make `User.role` nullable (`Role?`), added `UserSubgroup` (with optional `parentId` hierarchy and `canViewAllCategories`), M:N join tables `UserSubgroupAssignment` and `SubgroupCategoryAccess`, and `Category.isPublic`; synced dev & test MySQL databases via `npx prisma db push && npx prisma generate`.
 - Updated `user.repository.js`, `auth.service.js`, and `auth.middleware.js` so `register` assigns `role: null` and `subgroups: []`, `login` and `GET /api/v1/auth/me` work for `role: null` users returning `role`, `subgroups`, and `permissions`, and `requireRole(...)` rejects `role: null` with `403 ROLE_PENDING_ASSIGNMENT`.

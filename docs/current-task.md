@@ -1,52 +1,54 @@
 # current-task — The Single Active Task
 
-**Task:** F2 — Categories Management  
+**Task:** F3 — Dynamic Subgroups, Category Access & User Role Assignment  
 **Status:** not started  
-**Spec:** see `docs/features.md` → F2. Review `docs/stack.md`, `docs/rules.md`, and `docs/architecture.md` before implementation.
+**Spec:** see `docs/features.md` → F3. Review `docs/stack.md`, `docs/rules.md`, and `docs/architecture.md` before implementation.
 
 ---
 
 ## Scope
 
-- **Repository Layer (`src/repositories/category.repository.js`):**
-  - List categories with visibility filtering (`isPublic: true` only vs `isPublic: true` + `categoryIds` vs all) and associated circular counts.
-  - Find category by `id` and by `slug` / `name`.
-  - Create category (`name`, `slug`, `description?`, `isPublic`).
-  - Update category metadata and `isPublic` flag.
-  - Delete category (with safety check preventing deletion if circulars are attached).
-- **Validation Layer (`src/validations/category.validation.js`):**
-  - Joi schemas for create/update category payloads (`name`, `slug`, `description`, `isPublic`) and `:id` route params.
-- **Service & Controller Layers (`src/services/category.service.js`, `src/controllers/category.controller.js`):**
-  - `GET /api/v1/categories` (Optional auth, visibility-scoped: guests/`role: null` see `isPublic: true`; `USER` sees `isPublic: true` + subgroup-authorized categories or all if `canViewAllCategories`; `ADMIN`/`SUPER_ADMIN` see all).
-  - `POST /api/v1/categories` (`ADMIN` with `CAN_MANAGE_CATEGORIES`, or `SUPER_ADMIN`).
-  - `PUT /api/v1/categories/:id` (`ADMIN` with `CAN_MANAGE_CATEGORIES`, or `SUPER_ADMIN`).
-  - `DELETE /api/v1/categories/:id` (`ADMIN` with `CAN_MANAGE_CATEGORIES`, or `SUPER_ADMIN`).
-- **Routes & Swagger (`src/routes/category.routes.js`, `src/routes/index.js`, `src/swagger/category.swagger.js`):**
-  - Register `/api/v1/categories` routes and decouple OpenAPI 3.0 documentation into `src/swagger/category.swagger.js`.
-- **Middleware (`src/middlewares/auth.middleware.js`):**
-  - Add `optionalAuth` (attaches `req.user` if valid Bearer token is present; proceeds with `req.user = null` otherwise) and `requirePermission(permission)` (fail-closed check for `ADMIN` `permissions` flags; `SUPER_ADMIN` passes unconditionally).
+- **Subgroups Layered Module (`src/`):**
+  - `src/repositories/subgroup.repository.js`: CRUD for `UserSubgroup` (supporting optional `parentId` hierarchy, `canViewAllCategories`, `isActive`), parent/child & cycle checks, attached user/child guards before deletion, and M:N `SubgroupCategoryAccess` replacement (`replaceCategories(id, categoryIds)`).
+  - `src/validations/subgroup.validation.js`: Joi schemas for create/update subgroup, `:id` param, query filters (`isActive`, `parentId`, `q`), and `categoryIds` array replacement.
+  - `src/services/subgroup.service.js` & `src/controllers/subgroup.controller.js`:
+    - `GET /api/v1/subgroups` (`ADMIN` with `CAN_MANAGE_SUBGROUPS` or `SUPER_ADMIN`)
+    - `GET /api/v1/subgroups/:id` (`ADMIN` with `CAN_MANAGE_SUBGROUPS` or `SUPER_ADMIN`)
+    - `POST /api/v1/subgroups` (`ADMIN` with `CAN_MANAGE_SUBGROUPS` or `SUPER_ADMIN`)
+    - `PUT /api/v1/subgroups/:id` (`ADMIN` with `CAN_MANAGE_SUBGROUPS` or `SUPER_ADMIN`)
+    - `PUT /api/v1/subgroups/:id/categories` (`ADMIN` with `CAN_MANAGE_SUBGROUPS` or `SUPER_ADMIN`)
+    - `DELETE /api/v1/subgroups/:id` (`ADMIN` with `CAN_MANAGE_SUBGROUPS` or `SUPER_ADMIN`)
+- **User Role & Subgroup Assignment Module (`src/`):**
+  - Extend `src/repositories/user.repository.js` and add `src/validations/user.validation.js`, `src/services/user.service.js`, `src/controllers/user.controller.js`:
+    - `GET /api/v1/users` (`ADMIN` with `CAN_ASSIGN_USER_ROLES` or `SUPER_ADMIN`; filterable by `status=pending|assigned`, `subgroupId`, `q`; excludes `ADMIN`/`SUPER_ADMIN`).
+    - `GET /api/v1/users/:id` (`ADMIN` with `CAN_ASSIGN_USER_ROLES` or `SUPER_ADMIN`; rejects `ADMIN`/`SUPER_ADMIN` targets with `403`).
+    - `PATCH /api/v1/users/:id/assignment` (`ADMIN` with `CAN_ASSIGN_USER_ROLES` or `SUPER_ADMIN`; assigns `role: "USER"` + active `subgroupIds`, rejects `ADMIN`/`SUPER_ADMIN` targets with `403`).
+    - `PATCH /api/v1/users/:id/status` (`ADMIN` with `CAN_ASSIGN_USER_ROLES` or `SUPER_ADMIN`; activates/deactivates pending/normal accounts, rejects `ADMIN`/`SUPER_ADMIN` targets with `403`).
+- **Centralized Policy & Swagger (`src/policies/access.policy.js`, `src/swagger/`):**
+  - Extend `src/policies/access.policy.js` with circular/ticket visibility helpers (`buildCircularVisibilityWhere(user)`, `canAccessCircular(user, circular)`).
+  - Document all `/subgroups` and `/users` endpoints in `src/swagger/subgroup.swagger.js` and `src/swagger/user.swagger.js`.
 - **Unit & Integration Tests (`tests/`):**
-  - Full unit & integration test coverage for category repository, service, controller, validations, and visibility-scoped endpoints.
+  - Full unit & integration test coverage for subgroup CRUD, cycle prevention, category mapping, pending user role/subgroup assignment, privilege boundary (`ADMIN` cannot view/modify `ADMIN`/`SUPER_ADMIN` targets), and `requirePermission` enforcement.
 
 ---
 
 ## Out of Scope
 
-- Dynamic user subgroups CRUD, subgroup-to-category mapping endpoints, pending user listing/role assignment, and `src/policies/access.policy.js` full module (belongs to F3; basic category visibility helper may be placed cleanly so F3 extends it).
-- Circulars CRUD & PDF file uploads (belongs to F4).
+- Circulars CRUD & file uploads (belongs to F4).
 - Circulars browsing, search & download (belongs to F5).
 - Ticketing and Q&A (belongs to F6).
-- Super Admin admin/permission governance endpoints (belongs to F7).
+- Super Admin admin/permission governance endpoints `/api/v1/admin/*` (belongs to F7).
 
 ---
 
 ## Verification Checklist
 
-- [ ] `GET /api/v1/categories` returns only `isPublic: true` categories for unauthenticated guests and `role: null` users.
-- [ ] `GET /api/v1/categories` returns `isPublic: true` + subgroup-authorized categories for `USER` (or all when `canViewAllCategories = true`), and all categories for `ADMIN` / `SUPER_ADMIN`.
-- [ ] `POST`, `PUT`, `DELETE /api/v1/categories` require `ADMIN` (with `CAN_MANAGE_CATEGORIES`) or `SUPER_ADMIN`; `role: null`, `USER`, and revoked-permission `ADMIN` receive `403`.
-- [ ] Deleting a category with attached circulars is rejected safely.
-- [ ] All routes are documented in `src/swagger/category.swagger.js` and visible at `/api/docs`.
+- [ ] `ADMIN` (with `CAN_MANAGE_SUBGROUPS`) and `SUPER_ADMIN` can CRUD subgroups, manage `parentId` hierarchy without cycles, toggle `canViewAllCategories`, and replace M:N `categoryIds`.
+- [ ] Deleting a subgroup with attached users or child subgroups is safely rejected (`409`).
+- [ ] `ADMIN` (with `CAN_ASSIGN_USER_ROLES`) and `SUPER_ADMIN` can list pending (`role: null`) users and assign `role: "USER"` + active `subgroupIds`.
+- [ ] Any attempt via `/api/v1/users/*` to view, assign, or deactivate an `ADMIN`/`SUPER_ADMIN` account is rejected with `403`.
+- [ ] Revoked-permission `ADMIN` receives `403 INSUFFICIENT_PERMISSION`.
+- [ ] All routes are documented in Swagger UI (`/api/docs`).
 - [ ] `npm test` and `npm run format:check` pass cleanly.
 
 ---
@@ -55,4 +57,4 @@
 
 1. Verify all checklist items and run `npm test` and `npm run format:check`.
 2. Append entry to `docs/done.md`.
-3. Load `F3 — Dynamic Subgroups, Category Access & User Role Assignment` into `docs/current-task.md`.
+3. Load `F4 — Circulars Management & File Upload (Admin)` into `docs/current-task.md`.
