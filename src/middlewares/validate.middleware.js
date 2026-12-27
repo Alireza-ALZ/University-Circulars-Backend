@@ -1,13 +1,14 @@
 import { errorResponse } from "../utils/response.util.js";
 
 /**
- * Middleware factory for request validation using Joi.
+ * Shared middleware factory for validating a specific request part using Joi.
  *
- * @param {import('joi').ObjectSchema} schema - Joi schema to validate req.body against
+ * @param {'body'|'params'|'query'} part - Request property to validate
+ * @param {import('joi').ObjectSchema} schema - Joi schema to validate against
  * @returns {import('express').RequestHandler}
  */
-export const validateBody = (schema) => (req, res, next) => {
-  const { error, value } = schema.validate(req.body || {}, {
+const validateRequestPart = (part, schema) => (req, res, next) => {
+  const { error, value } = schema.validate(req[part] || {}, {
     abortEarly: false,
     stripUnknown: true,
   });
@@ -26,6 +27,22 @@ export const validateBody = (schema) => (req, res, next) => {
     });
   }
 
-  req.body = value;
+  req[part] = value;
   next();
 };
+
+/**
+ * Middleware factory for request body validation using Joi.
+ *
+ * @param {import('joi').ObjectSchema} schema - Joi schema to validate req.body against
+ * @returns {import('express').RequestHandler}
+ */
+export const validateBody = (schema) => validateRequestPart("body", schema);
+
+/**
+ * Middleware factory for route parameter validation using Joi.
+ *
+ * @param {import('joi').ObjectSchema} schema - Joi schema to validate req.params against
+ * @returns {import('express').RequestHandler}
+ */
+export const validateParams = (schema) => validateRequestPart("params", schema);
