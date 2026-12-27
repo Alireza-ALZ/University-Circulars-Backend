@@ -1,5 +1,8 @@
 import Joi from "joi";
-import { validateBody } from "../../../src/middlewares/validate.middleware.js";
+import {
+  validateBody,
+  validateParams,
+} from "../../../src/middlewares/validate.middleware.js";
 import {
   mockRequest,
   mockResponse,
@@ -90,6 +93,60 @@ describe("validateBody", () => {
     const next = mockNext();
 
     validateBody(testSchema)(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(next).not.toHaveBeenCalled();
+  });
+});
+
+describe("validateParams", () => {
+  const paramSchema = Joi.object({
+    id: Joi.number().integer().positive().required(),
+  });
+
+  test("passes valid params, coerces types, and calls next()", () => {
+    const req = mockRequest({ params: { id: "42" } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    validateParams(paramSchema)(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(req.params.id).toBe(42);
+  });
+
+  test("returns 400 VALIDATION_ERROR for non-numeric id", () => {
+    const req = mockRequest({ params: { id: "abc" } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    validateParams(paramSchema)(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    const body = res.json.mock.calls[0][0];
+    expect(body.success).toBe(false);
+    expect(body.error.code).toBe("VALIDATION_ERROR");
+    expect(body.error.details[0]).toHaveProperty("field", "id");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 400 VALIDATION_ERROR for negative or zero id", () => {
+    const req = mockRequest({ params: { id: "0" } });
+    const res = mockResponse();
+    const next = mockNext();
+
+    validateParams(paramSchema)(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 400 VALIDATION_ERROR when params is empty", () => {
+    const req = mockRequest({ params: {} });
+    const res = mockResponse();
+    const next = mockNext();
+
+    validateParams(paramSchema)(req, res, next);
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(next).not.toHaveBeenCalled();
