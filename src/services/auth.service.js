@@ -1,4 +1,5 @@
 import { userRepository } from "../repositories/user.repository.js";
+import { formatUser } from "../utils/user.util.js";
 import { hashPassword, comparePassword } from "../utils/hash.util.js";
 import { generateToken } from "../utils/token.util.js";
 import { env } from "../config/env.js";
@@ -47,7 +48,7 @@ class AuthService {
       firstName,
       lastName,
       passwordHash,
-      role: "USER",
+      role: null,
     });
 
     const token = generateToken({
@@ -90,16 +91,7 @@ class AuthService {
 
     return {
       token,
-      user: {
-        id: user.id,
-        username: user.username,
-        mobile: user.mobile,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-        isActive: user.isActive,
-      },
+      user: formatUser(user),
     };
   }
 

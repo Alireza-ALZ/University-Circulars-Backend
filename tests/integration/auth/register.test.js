@@ -48,7 +48,8 @@ describe("POST /api/v1/auth/register", () => {
     expect(user.email).toBe(validUser.email);
     expect(user.firstName).toBe(validUser.firstName);
     expect(user.lastName).toBe(validUser.lastName);
-    expect(user.role).toBe("USER");
+    expect(user.role).toBeNull();
+    expect(user.subgroups).toEqual([]);
     expect(user.isActive).toBe(true);
   });
 
@@ -124,12 +125,18 @@ describe("POST /api/v1/auth/register", () => {
 
   // ── Edge cases ─────────────────────────────────────────────
 
-  test("extra fields in body are ignored", async () => {
+  test("extra fields in body (including role and subgroups) are ignored", async () => {
     const res = await request(app)
       .post("/api/v1/auth/register")
-      .send({ ...validUser, role: "SUPER_ADMIN", isAdmin: true })
+      .send({
+        ...validUser,
+        role: "SUPER_ADMIN",
+        subgroups: [1, 2],
+        isAdmin: true,
+      })
       .expect(201);
 
-    expect(res.body.data.user.role).toBe("USER");
+    expect(res.body.data.user.role).toBeNull();
+    expect(res.body.data.user.subgroups).toEqual([]);
   });
 });

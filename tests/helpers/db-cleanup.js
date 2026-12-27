@@ -9,6 +9,9 @@ export const cleanDatabase = async () => {
   await prismaTest.ticketReply.deleteMany();
   await prismaTest.ticket.deleteMany();
   await prismaTest.circular.deleteMany();
+  await prismaTest.subgroupCategoryAccess.deleteMany();
+  await prismaTest.userSubgroupAssignment.deleteMany();
+  await prismaTest.userSubgroup.deleteMany();
   await prismaTest.category.deleteMany();
   await prismaTest.user.deleteMany();
 };

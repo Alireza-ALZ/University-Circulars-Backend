@@ -1,3 +1,7 @@
+## [1.1.5]
+### improvement
+- Set `Role=null` after register, so the ADMIN's can set role & subgroup names for each person. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/12)
+- Add `SubgroupCategoryAccess`, `UserSubgroupAssignment` & `UserSubgroup` to support subgroup categories. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/12)
 ## [1.1.4]
 ### docs
 - Update documents of project based on new requirements. [issue](https://github.com/Alireza-ALZ/University-Circulars-Backend/issues/10)

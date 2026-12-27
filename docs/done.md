@@ -10,6 +10,12 @@ Append-only. One entry per finished feature, newest at the top. Format:
 
 ---
 
+## 2026-12-26 — Schema Migration & F1 Pending-Role Auth Update
+- Updated `prisma/schema.prisma` to make `User.role` nullable (`Role?`), added `UserSubgroup` (with optional `parentId` hierarchy and `canViewAllCategories`), M:N join tables `UserSubgroupAssignment` and `SubgroupCategoryAccess`, and `Category.isPublic`; synced dev & test MySQL databases via `npx prisma db push && npx prisma generate`.
+- Updated `user.repository.js`, `auth.service.js`, and `auth.middleware.js` so `register` assigns `role: null` and `subgroups: []`, `login` and `GET /api/v1/auth/me` work for `role: null` users returning `role`, `subgroups`, and `permissions`, and `requireRole(...)` rejects `role: null` with `403 ROLE_PENDING_ASSIGNMENT`.
+- Updated `src/swagger/auth.swagger.js` and unit/integration test suites (`15/15` suites, `188/188` tests passing).
+- Note: Synchronized schema using `npx prisma db push && npx prisma generate` (consistent with `docs/stack.md` and `tests/integration/global-setup.js`) rather than `npx prisma migrate dev`.
+
 ## 2026-10-29 — Refactoring (Swagger Decoupling & Prettier Configuration)
 - Decoupled OpenAPI / Swagger JSDoc documentation from Express route files into dedicated files in `src/swagger/` (`auth.swagger.js`, `health.swagger.js`) and updated `src/config/swagger.js`.
 - Configured Prettier with `.prettierrc` and `.prettierignore` in the project root, and added npm scripts `"format"` and `"format:check"`.

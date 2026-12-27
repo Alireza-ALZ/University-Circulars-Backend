@@ -79,6 +79,8 @@ describe("AuthService.register", () => {
     expect(result).toHaveProperty("token", "mock-jwt-token");
     expect(result).toHaveProperty("user");
     expect(result.user.id).toBe(1);
+    expect(result.user.role).toBeNull();
+    expect(result.user.subgroups).toEqual([]);
   });
 
   test("throws AuthError(409, USERNAME_TAKEN) when username exists", async () => {
@@ -123,7 +125,7 @@ describe("AuthService.register", () => {
     expect(mockHashPassword).toHaveBeenCalledWith("password123");
   });
 
-  test("calls userRepository.create with hashed password and role=USER", async () => {
+  test("calls userRepository.create with hashed password and role=null", async () => {
     mockUserRepository.findByUsername.mockResolvedValue(null);
     mockUserRepository.findByMobile.mockResolvedValue(null);
     mockUserRepository.findByEmail.mockResolvedValue(null);
@@ -138,7 +140,7 @@ describe("AuthService.register", () => {
       firstName: "علیرضا",
       lastName: "علیزاده",
       passwordHash: "$2b$10$hashedpassword",
-      role: "USER",
+      role: null,
     });
   });
 
@@ -237,8 +239,37 @@ describe("AuthService.login", () => {
     expect(result.user).toHaveProperty("email");
     expect(result.user).toHaveProperty("firstName");
     expect(result.user).toHaveProperty("lastName");
-    expect(result.user).toHaveProperty("role");
-    expect(result.user).toHaveProperty("isActive");
+    expect(result.user).toHaveProperty("role", null);
+    expect(result.user).toHaveProperty("subgroups", []);
+    expect(result.user).toHaveProperty("permissions", null);
+    expect(result.user).toHaveProperty("isActive", true);
+  });
+
+  test("logs in successfully when user has role=null and returns subgroups + permissions", async () => {
+    const pendingUserWithSubgroup = {
+      ...mockDbUser,
+      role: null,
+      subgroups: [
+        {
+          id: 2,
+          name: "Physics",
+          slug: "physics",
+          canViewAllCategories: false,
+          isActive: true,
+        },
+      ],
+      permissions: null,
+    };
+    mockUserRepository.findByIdentifier.mockResolvedValue(
+      pendingUserWithSubgroup,
+    );
+    mockComparePassword.mockResolvedValue(true);
+
+    const result = await service.login(loginData);
+
+    expect(result.user.role).toBeNull();
+    expect(result.user.subgroups).toEqual(pendingUserWithSubgroup.subgroups);
+    expect(result.user.permissions).toBeNull();
   });
 });
 
@@ -395,7 +426,7 @@ describe("AuthService.seedInitialSuperAdmin", () => {
 // ═══════════════════════════════════════════════════════════════
 
 describe("AuthService.getProfile", () => {
-  test("returns user profile when found", async () => {
+  test("returns user profile when found (including role, subgroups, permissions)", async () => {
     const profileUser = {
       id: 1,
       username: "test_user",
@@ -403,7 +434,8 @@ describe("AuthService.getProfile", () => {
       email: "test@university.ac.ir",
       firstName: "علیرضا",
       lastName: "علیزاده",
-      role: "USER",
+      role: null,
+      subgroups: [],
       permissions: null,
       isActive: true,
       createdAt: new Date(),
@@ -414,6 +446,9 @@ describe("AuthService.getProfile", () => {
     const result = await service.getProfile(1);
 
     expect(result).toEqual(profileUser);
+    expect(result.role).toBeNull();
+    expect(result.subgroups).toEqual([]);
+    expect(result.permissions).toBeNull();
   });
 
   test("throws AuthError(404, USER_NOT_FOUND) when not found", async () => {

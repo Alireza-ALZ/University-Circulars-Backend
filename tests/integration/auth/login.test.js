@@ -34,6 +34,9 @@ describe("POST /api/v1/auth/login", () => {
     expect(res.body.data).toHaveProperty("token");
     expect(res.body.data).toHaveProperty("user");
     expect(res.body.data.user.username).toBe(validUser.username);
+    expect(res.body.data.user.role).toBeNull();
+    expect(res.body.data.user.subgroups).toEqual([]);
+    expect(res.body.data.user.permissions).toBeNull();
     expect(res.body.message).toBe("Logged in successfully");
   });
 
