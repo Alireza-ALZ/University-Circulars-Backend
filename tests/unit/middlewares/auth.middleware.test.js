@@ -20,7 +20,7 @@ await jest.unstable_mockModule(
   }),
 );
 
-const { authenticateToken, requireRole } =
+const { authenticateToken, optionalAuth, requireRole, requirePermission } =
   await import("../../../src/middlewares/auth.middleware.js");
 
 beforeEach(() => {
@@ -320,5 +320,238 @@ describe("requireRole", () => {
     requireRole(["ADMIN", "SUPER_ADMIN"])(req, res, next);
 
     expect(next).toHaveBeenCalled();
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+// optionalAuth
+// ═══════════════════════════════════════════════════════════════
+
+describe("optionalAuth", () => {
+  const activeUser = {
+    id: 1,
+    username: "test_user",
+    mobile: "09123456789",
+    email: "test@university.ac.ir",
+    firstName: "علیرضا",
+    lastName: "علیزاده",
+    role: "USER",
+    subgroups: [],
+    permissions: null,
+    isActive: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  test("sets req.user = null and calls next() when Authorization header is missing", async () => {
+    const req = mockRequest({ headers: {} });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await optionalAuth(req, res, next);
+
+    expect(req.user).toBeNull();
+    expect(next).toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+  });
+
+  test("attaches req.user and calls next() for valid token + active user", async () => {
+    mockVerifyToken.mockReturnValue({ id: 1 });
+    mockFindById.mockResolvedValue(activeUser);
+
+    const req = mockRequest({
+      headers: { authorization: "Bearer valid-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await optionalAuth(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(req.user).toEqual({
+      id: 1,
+      username: "test_user",
+      mobile: "09123456789",
+      role: "USER",
+      subgroups: [],
+      permissions: null,
+      isActive: true,
+    });
+  });
+
+  test("returns 401 when token is invalid or expired", async () => {
+    mockVerifyToken.mockImplementation(() => {
+      throw new Error("invalid token");
+    });
+
+    const req = mockRequest({
+      headers: { authorization: "Bearer invalid-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await optionalAuth(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    const body = res.json.mock.calls[0][0];
+    expect(body.error.code).toBe("INVALID_OR_EXPIRED_TOKEN");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 401 when user is not found in DB", async () => {
+    mockVerifyToken.mockReturnValue({ id: 999 });
+    mockFindById.mockResolvedValue(null);
+
+    const req = mockRequest({
+      headers: { authorization: "Bearer valid-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await optionalAuth(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 403 ACCOUNT_DEACTIVATED when user is deactivated", async () => {
+    mockVerifyToken.mockReturnValue({ id: 1 });
+    mockFindById.mockResolvedValue({
+      ...activeUser,
+      isActive: false,
+    });
+
+    const req = mockRequest({
+      headers: { authorization: "Bearer valid-token" },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    await optionalAuth(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    const body = res.json.mock.calls[0][0];
+    expect(body.error.code).toBe("ACCOUNT_DEACTIVATED");
+    expect(next).not.toHaveBeenCalled();
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+// requirePermission
+// ═══════════════════════════════════════════════════════════════
+
+describe("requirePermission", () => {
+  test("SUPER_ADMIN bypasses permission check even with null permissions", () => {
+    const req = mockRequest({
+      user: { id: 1, role: "SUPER_ADMIN", permissions: null },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requirePermission("CAN_MANAGE_CATEGORIES")(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+  });
+
+  test("ADMIN with permission set to true passes", () => {
+    const req = mockRequest({
+      user: {
+        id: 2,
+        role: "ADMIN",
+        permissions: { CAN_MANAGE_CATEGORIES: true },
+      },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requirePermission("CAN_MANAGE_CATEGORIES")(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+  });
+
+  test("ADMIN with permission set to false returns 403 INSUFFICIENT_PERMISSION", () => {
+    const req = mockRequest({
+      user: {
+        id: 2,
+        role: "ADMIN",
+        permissions: { CAN_MANAGE_CATEGORIES: false },
+      },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requirePermission("CAN_MANAGE_CATEGORIES")(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    const body = res.json.mock.calls[0][0];
+    expect(body.error.code).toBe("INSUFFICIENT_PERMISSION");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("ADMIN with missing permission key returns 403 INSUFFICIENT_PERMISSION", () => {
+    const req = mockRequest({
+      user: {
+        id: 2,
+        role: "ADMIN",
+        permissions: {},
+      },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requirePermission("CAN_MANAGE_CATEGORIES")(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    const body = res.json.mock.calls[0][0];
+    expect(body.error.code).toBe("INSUFFICIENT_PERMISSION");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("ADMIN with permissions = null returns 403 INSUFFICIENT_PERMISSION", () => {
+    const req = mockRequest({
+      user: {
+        id: 2,
+        role: "ADMIN",
+        permissions: null,
+      },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requirePermission("CAN_MANAGE_CATEGORIES")(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    const body = res.json.mock.calls[0][0];
+    expect(body.error.code).toBe("INSUFFICIENT_PERMISSION");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("USER role returns 403", () => {
+    const req = mockRequest({
+      user: {
+        id: 3,
+        role: "USER",
+        permissions: { CAN_MANAGE_CATEGORIES: true },
+      },
+    });
+    const res = mockResponse();
+    const next = mockNext();
+
+    requirePermission("CAN_MANAGE_CATEGORIES")(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("returns 401 when req.user is undefined", () => {
+    const req = mockRequest();
+    const res = mockResponse();
+    const next = mockNext();
+
+    requirePermission("CAN_MANAGE_CATEGORIES")(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
   });
 });
